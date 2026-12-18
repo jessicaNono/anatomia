@@ -3,71 +3,77 @@
 [![CI](https://github.com/jessicaNono/anatomia/actions/workflows/ci.yml/badge.svg)](https://github.com/jessicaNono/anatomia/actions/workflows/ci.yml)
 [![Code AGPLv3](https://img.shields.io/badge/code-AGPLv3-176277)](LICENSE)
 
-**Atlas anatomique 3D et laboratoire de modélisation numérique.** Explorez un organe dans son corps de référence, retrouvez les données dont il provient et reproduisez une expérience de dynamique neuronale.
+**Anatomia is an open-source 3D anatomy atlas and computational laboratory for research and teaching.** Explore an organ in its reference body, trace a mesh to its source, or reproduce a Wilson–Cowan experiment with a matched control. The interface supports English, French and German.
 
-[Explorer l’atlas](https://anatomia.filparty.com/) · [Ouvrir le laboratoire](https://anatomia.filparty.com/cerveau) · [Contribuer](CONTRIBUTING.md) · [Citer le logiciel](CITATION.cff)
+[Explore the atlas](https://anatomia.filparty.com/) · [Open the lab](https://anatomia.filparty.com/cerveau?lang=en) · [Contribute](CONTRIBUTING.md) · [Cite Anatomia](CITATION.cff)
 
-![Vue anatomique de référence et détail du thorax, dérivés de BodyParts3D](public/share/anatomia-atlas-v1.jpg)
+![Reference body and close-up of the thorax derived from BodyParts3D](public/share/anatomia-atlas-v1.jpg)
 
-*Anatomia is an open-source research and teaching project. Inspect 3D anatomy in context, trace source meshes and rerun a Wilson–Cowan experiment with a matched control. The interface supports French, English and German. Contributions in English and French are welcome.*
+## Get started
 
-## Reproduire une expérience
-
-Avec Node 22 et npm, depuis la racine du dépôt, lancez le calcul de référence sur 1 000 ms.
-
-```sh
-npm ci
-npm run research
-```
-
-Le terminal affiche le dossier créé dans `results/`. Vous y trouverez le protocole JSON réimportable, les séries CSV avec témoin et un résumé contenant les empreintes SHA-256. Pour le protocole par défaut, le premier maximum de l’écart absolu entre la population excitatrice stimulée et son témoin survient à **232 ms** sur la grille de calcul. Cette valeur sert de repère de reproduction numérique. [Équations, hypothèses et comparaison de trois protocoles](docs/research/BRAIN_SIMULATION.md).
-
-## Explorer en local
+Use Node.js 22 and npm. The [`.nvmrc` file](.nvmrc) pins the exact Node version for use with nvm.
 
 ```sh
 git clone https://github.com/jessicaNono/anatomia.git
 cd anatomia
 nvm use
 npm ci
+```
+
+The repository includes the GLB models. Calculations run locally. You can run experiments from the command line or use a WebGL 2 browser to explore the 3D scenes.
+
+### Reproduce the reference experiment
+
+```sh
+npm run research
+```
+
+The command runs a 1,000 ms simulation and prints the path to a new directory under `results/`. It contains a JSON protocol you can reimport, CSV time series for the experiment and control, and a summary with SHA-256 checksums.
+
+In the default protocol, the absolute difference between the stimulated excitatory population and its control first reaches its maximum at **232 ms** on the sampling grid. Use this value to check numerical reproducibility. [Equations, assumptions and comparison of three protocols](docs/research/BRAIN_SIMULATION.md).
+
+### Run the viewer
+
+```sh
 npm run dev
 ```
 
-Ouvrez [l’atlas](http://localhost:3000/) ou [le laboratoire](http://localhost:3000/cerveau). La version exacte de Node est indiquée dans [`.nvmrc`](.nvmrc). Les GLB sont inclus et les calculs s’exécutent localement. Un navigateur avec WebGL 2 permet de manipuler la scène. Les premières commandes de calcul fonctionnent aussi sans navigateur.
+Open the [atlas](http://localhost:3000/) or the [brain lab](http://localhost:3000/cerveau?lang=en).
 
-| Question | Où commencer |
+| Question | Where to start |
 | --- | --- |
-| Comment situer une structure et retrouver ses identifiants ? | [Atlas en contexte et conversion](docs/assets/PIPELINE.md) · [catalogues](public/assets/anatomy/README.md) |
-| Quels os sont individualisés et comment sont produits les profils adultes ? | [Squelette et morphologie](docs/anatomy/SKELETON_AND_MORPHOLOGY.md) |
-| D’où proviennent les cellules affichées ? | [Microscopie et changements d’échelle](docs/anatomy/CELL_ATLAS.md) |
-| Comment vérifier une réaction à une impulsion ? | [Modèle, témoin et précision numérique](docs/research/BRAIN_SIMULATION.md) · [solveur](src/features/brain-lab/simulation.ts) |
+| How can I locate a structure and find its identifiers? | [Reference bodies and conversion](docs/assets/PIPELINE.md) · [Model catalogs](public/assets/anatomy/README.md) |
+| Which bones are separate meshes? How are adult profiles generated? | [Skeleton and morphology](docs/anatomy/SKELETON_AND_MORPHOLOGY.md) |
+| Where do the cell models come from? | [Microscopy and scale](docs/anatomy/CELL_ATLAS.md) |
+| How can I check the response to a pulse? | [Model, control and numerical accuracy](docs/research/BRAIN_SIMULATION.md) · [Solver](src/features/brain-lab/simulation.ts) |
 
-Les références anatomiques représentent des spécimens distincts et leur couverture varie selon les régions. Les animations cardiaques et circulatoires sont illustratives. Les calculs du laboratoire portent sur deux populations théoriques indépendantes de la géométrie affichée. La validation clinique reste à établir. Les documents de jalons décrivent l’état du projet au moment de leur rédaction.
+The reference bodies represent different specimens, and coverage varies by region. The cardiac and circulation animations are illustrative. The lab models two theoretical populations independently of the displayed geometry. Clinical validation remains outstanding. Milestone reports describe the project at the time each report was written.
 
-## Participer à la recherche
+## Contribute to research
 
-Trois questions se prêtent à des contributions vérifiables.
+We welcome contributions in English and French. Here are three questions you can investigate.
 
-- **Anatomie** — quels repères possèdent une correspondance concordante chez deux réviseurs indépendants ? Indiquer les versions des atlas et compter séparément les structures absentes ou ambiguës.
-- **Calcul** — comment le pas d’intégration influe-t-il sur l’amplitude et l’instant du pic ? Comparer les mêmes entrées et les mêmes instants d’échantillonnage.
-- **Ergonomie** — comment le cadrage d’une région influe-t-il sur la localisation d’un organe ? Définir les tâches, les critères d’erreur et le protocole d’évaluation avant toute collecte.
+- **Anatomy** — Which landmarks do two independent reviewers map consistently? Record the atlas versions and count missing and ambiguous structures separately.
+- **Numerical methods** — How does the integration step affect peak amplitude and timing? Compare runs with identical inputs at matching sample times.
+- **Usability** — How does regional framing affect a user's ability to locate an organ? Define tasks, error criteria and an evaluation protocol before collecting data.
 
-[Proposer une étude](https://github.com/jessicaNono/anatomia/issues/new?template=research.yml) · [Guide de contribution](CONTRIBUTING.md) · [Gouvernance](GOVERNANCE.md) · [Sécurité](SECURITY.md)
+[Propose a study](https://github.com/jessicaNono/anatomia/issues/new?template=research.yml) · [Contribution guide](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Security](SECURITY.md)
 
-## Vérifier et construire
+## Verify and build
 
 ```sh
 npm run verify
 ANATOMIA_STATIC_EXPORT=1 npm run build
 ```
 
-La première commande effectue le contrôle TypeScript, les tests Vitest, le lint et la compilation Next.js. La seconde produit un export statique dans `out/`. Le code est organisé par domaine dans [src/features](src/features). Les contrôles d’intégrité utilisent les modèles distribués. La régénération facultative demande les archives source indiquées dans le [pipeline](docs/assets/PIPELINE.md).
+The first command runs TypeScript checks, Vitest, linting and a Next.js build. The second generates a static export in `out/`. The code is organized by domain in [src/features](src/features). Integrity checks use the bundled models. To regenerate them, obtain the source archives listed in the [asset pipeline](docs/assets/PIPELINE.md).
 
-Pour un test sur le réseau local, renseignez le nom d’hôte supplémentaire dans `ANATOMIA_DEV_HOST` dans `.env.local`. Pour diffuser une version modifiée, définissez `NEXT_PUBLIC_ANATOMIA_SOURCE_URL` avant la compilation afin que les deux vues renvoient vers le code correspondant. Les variables préfixées par `NEXT_PUBLIC_` sont publiques.
+For LAN testing, set `ANATOMIA_DEV_HOST` in `.env.local` to the additional hostname. When distributing a modified version, set `NEXT_PUBLIC_ANATOMIA_SOURCE_URL` before building so both views link to the corresponding source. Variables starting with `NEXT_PUBLIC_` are public.
 
-## Licence et citation
+## License and citation
 
-Le code original et la documentation originale d’Anatomia sont distribués sous [GNU AGPL v3 uniquement](LICENSE). © 2026 jessicaNono et les contributeurs d’Anatomia. L’utilisation commerciale est autorisée sous cette licence. En particulier, si vous modifiez le logiciel et que des personnes interagissent avec cette version à distance, vous devez leur proposer un accès gratuit au code source correspondant selon la section 13.
+Anatomia's original code and documentation are licensed under the [GNU AGPL v3 only](LICENSE). © 2026 jessicaNono and the Anatomia contributors. The license permits commercial use. Under section 13, if you modify the software and users interact with that version remotely over a network, you must offer them free access to its corresponding source code.
 
-Les données, leurs dérivés, les aperçus et les composants tiers gardent leurs propres licences. Le [registre des attributions](public/assets/anatomy/LICENSE.md) détaille les conditions, notamment le partage à l’identique pour le cardiomyocyte. BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. [Source BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html).
+Data, derivatives, previews and third-party components retain their own licenses. The [attribution register](public/assets/anatomy/LICENSE.md) details the terms, including the ShareAlike requirement for the cardiomyocyte. BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. [BodyParts3D terms](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html).
 
-Pour une publication, citez [la version du logiciel](CITATION.cff), le commit, les sources anatomiques effectivement utilisées et, pour une simulation, le modèle et le protocole. [Wilson et Cowan, 1972](https://doi.org/10.1016/S0006-3495%2872%2986068-5).
+In publications, cite the [software version](CITATION.cff), commit and anatomical sources you used. For simulations, include the model and protocol. [Wilson and Cowan, 1972](https://doi.org/10.1016/S0006-3495%2872%2986068-5).

@@ -1,23 +1,17 @@
-# Contrats d'interface du viewer M1
+# M1 viewer interface contracts
 
-Statut : **PENDING APPROVAL**. Ces contrats corrigent les ambiguïtés relevées pendant la finalisation
-du dossier ; ils ne constituent pas une autorisation d'implémentation M1.
+**Status — PENDING APPROVAL.** These contracts resolve ambiguities identified during the final dossier review. M1 implementation requires separate authorization.
 
-## Ambiguïtés résolues
+## Ambiguities resolved
 
-- L'ancien état `idle/loading/ready/error` ne distinguait pas téléchargement, parsing, annulation et
-  libération. La machine d'états ci-dessous les sépare.
-- « Libération GPU » ne définissait ni propriétaire, ni idempotence, ni ressources partagées. Le
-  `SceneHandle` devient propriétaire des ressources acquises et expose `dispose()` idempotent.
-- Les erreurs n'avaient ni codes stables, ni caractère récupérable, ni cause. `ViewerError` les définit.
-- La progression ne précisait pas son unité. Elle fournit des octets lorsque connus et reste
-  `indeterminate` sinon ; elle n'invente jamais un pourcentage.
-- Les courses entre deux chargements et les callbacks tardifs n'étaient pas traités. Un `requestId` et
-  un `AbortSignal` rendent obsolète tout résultat antérieur.
-- La sélection, le cadrage et la télémétrie ne précisaient pas leur résultat ni leur comportement avant
-  `READY`. Les préconditions et retours sont désormais explicites.
+- The previous `idle/loading/ready/error` lifecycle combined download, parsing, cancellation and disposal. The state machine below separates these stages.
+- GPU cleanup needed explicit ownership, idempotency and sharing rules. The `SceneHandle` owns acquired resources and provides an idempotent `dispose()`.
+- `ViewerError` supplies stable codes, recoverability and the underlying cause.
+- Report progress in bytes when known. Otherwise use `indeterminate` and omit the percentage.
+- A `requestId` and an `AbortSignal` invalidate earlier results, handling concurrent loads and late callbacks.
+- Selection, framing and telemetry now have explicit preconditions, return values and behavior before `READY`.
 
-## Types communs
+## Shared types
 
 ```ts
 type ViewerErrorCode =
@@ -43,25 +37,24 @@ type LoadProgress = {
 };
 ```
 
-`message` est sûr pour affichage et ne contient ni secret ni chemin local. `cause` reste un diagnostic
-local et n'est jamais transmis implicitement.
+`message` is safe to display and excludes secrets and local paths. Keep `cause` in local diagnostics. Any transmission requires explicit action.
 
-## Machine d'états
+## State machine
 
 ```text
 IDLE → FETCHING → VERIFYING → PARSING → UPLOADING_GPU → READY
           ↘ ABORTING → IDLE
           ↘ ERROR_RECOVERABLE → FETCHING | IDLE
           ↘ ERROR_FATAL → DISPOSING
-READY → CONTEXT_LOST → READY (restauration prouvée) | ERROR_FATAL
+READY → CONTEXT_LOST → READY (recovery verified) | ERROR_FATAL
 READY | ERROR_* | IDLE → DISPOSING → DISPOSED
 ```
 
-- Une seule requête est active. Un nouveau `load()` annule l'ancienne avant de démarrer.
-- `ABORTED` n'est pas présenté à l'utilisateur comme une panne.
-- Toute commande nécessitant la scène renvoie `INVALID_STATE` hors de `READY`.
-- `dispose()` peut être appelé dans tout état, plusieurs fois, et termine toujours dans `DISPOSED`.
-- Aucune transition ne peut quitter `DISPOSED` ; une nouvelle instance est requise.
+- Only one request is active. Each new `load()` cancels its predecessor before starting.
+- Treat `ABORTED` as a cancellation in the UI.
+- Scene-dependent commands return `INVALID_STATE` outside `READY`.
+- Calling `dispose()` in any state, including repeatedly, always ends in `DISPOSED`.
+- `DISPOSED` is terminal. Further use requires a new instance.
 
 ## AssetProvider
 
@@ -71,11 +64,9 @@ interface AssetProvider {
 }
 ```
 
-`ResolvedAsset` contient URL, version, SHA-256 attendu, taille attendue, licence, attribution, unités,
-axes et version du mapping. Le provider refuse un asset sans politique de licence autorisée. Il ne
-charge pas Three.js et ne modifie pas le manifest.
+`ResolvedAsset` includes the URL, version, expected SHA-256 and size, license, attribution, units, axes and mapping version. The provider rejects assets without an authorized license policy. It operates independently of Three.js and treats the manifest as read-only.
 
-## SceneAdapter et propriété GPU
+## SceneAdapter and GPU ownership
 
 ```ts
 interface SceneAdapter {
@@ -91,14 +82,9 @@ interface SceneHandle {
 }
 ```
 
-Le handle possède les géométries, matériaux et textures créés spécifiquement pour l'asset. Les
-ressources partagées utilisent un registre à comptage de références et ne sont détruites qu'à zéro.
-`dispose()` est synchrone et idempotent : il détache la racine, retire listeners/observers, annule les
-tâches, détruit les ressources possédées et render targets, puis invalide les références. Les caches
-Drei/Three ont une politique explicite ; vider un cache global n'est jamais implicite.
+The handle owns geometry, materials and textures created specifically for the asset. A reference-counted registry releases shared resources only when the count reaches zero. The synchronous, idempotent `dispose()` detaches the root, removes listeners and observers, cancels tasks, destroys owned resources and render targets, and invalidates references. Define a cache policy for Drei and Three.js. Clearing a global cache requires an explicit operation.
 
-La perte de contexte suspend les interactions. Une restauration n'est annoncée qu'après recréation des
-ressources et un frame réussi ; sinon `GPU_CONTEXT_LOST` est fatal pour l'instance.
+Context loss suspends interactions. Announce recovery only after recreating resources and rendering a successful frame. Otherwise `GPU_CONTEXT_LOST` is fatal for the instance.
 
 ## AnatomyIndex
 
@@ -110,43 +96,26 @@ interface AnatomyIndex {
 }
 ```
 
-Il ne déduit jamais une relation de la géométrie. Un node non mappé renvoie `MAPPING_MISMATCH` et n'est
-pas silencieusement sélectionnable.
+Use documented relations only. An unmapped node returns `MAPPING_MISMATCH` and cannot be selected silently.
 
 ## CameraController
 
-Toutes les commandes retournent une `Promise<Result<CameraSnapshot, ViewerError>>`. Une nouvelle
-commande interrompt la transition précédente. `frameStructure` échoue avec `STRUCTURE_NOT_FOUND` si
-aucun binding visible n'existe. `restore(snapshot)` valide projection, clipping et limites. Avec
-`prefers-reduced-motion`, les transitions sont instantanées, mais le résultat final reste identique.
+All commands return a `Promise<Result<CameraSnapshot, ViewerError>>`. A new command interrupts the previous transition. `frameStructure` fails with `STRUCTURE_NOT_FOUND` when there is no visible binding. `restore(snapshot)` validates the projection, clipping and limits. With `prefers-reduced-motion`, transitions reach the same final state immediately.
 
-Le cadrage repose sur la bounding box puis la bounding sphere de la racine visible et sur les deux
-angles de champ effectifs (vertical et horizontal). Il tient compte de la taille CSS réelle du canvas,
-du ratio, des zones réservées aux contrôles et d'une marge explicite. `fitVisibleRoot()` est relancé au
-premier READY, lors d'un redimensionnement et sur commande utilisateur. Il ne modifie ni la géométrie
-ni les transforms des structures. Un redimensionnement peut interrompre une transition caméra, mais
-jamais une rotation/zoom manuel en dehors d'un besoin de remise dans le champ.
+Compute framing from the visible root's bounding box, then its bounding sphere, and both effective field-of-view angles. Account for the canvas's actual CSS dimensions, aspect ratio, space reserved for controls and an explicit margin. Call `fitVisibleRoot()` on the first READY state, on resize and on user request. Preserve structure geometry and transforms. Resizing can interrupt a camera transition. Preserve manual rotation and zoom unless the subject needs to be brought back into view.
 
 ## InteractionController
 
-Le contrôleur accepte pointeur, tactile, clavier ou API et émet `hover`, `select`, `clear`, `focus` avec
-`structureId`, source d'entrée et horodatage monotone. La sélection est unique pour M1 sauf décision
-ultérieure. Un clic sur le fond déclenche `clear`. Les événements sont ignorés pendant chargement,
-disposal et perte de contexte. Aucun composant UI ne conserve une référence Three.js.
+The controller accepts pointer, touch, keyboard and API input. It emits `hover`, `select`, `clear` and `focus` with a `structureId`, input source and monotonic timestamp. M1 supports a single selection unless a later decision changes this. Clicking the background emits `clear`. Ignore events during loading, disposal and context loss. UI components must never retain Three.js references.
 
 ## TelemetrySink
 
-`TelemetrySink.record(event)` est non bloquant et ne peut faire échouer le viewer. Par défaut,
-l'implémentation est locale/en mémoire. Les événements contiennent version du scénario, commit, asset
-SHA, profil QA et mesures techniques ; jamais d'identifiant personnel. Aucun envoi réseau sans décision
-séparée de confidentialité.
+`TelemetrySink.record(event)` runs without blocking and must tolerate failures without disrupting the viewer. The default implementation stores events locally in memory. Events contain the scenario version, commit, asset SHA, QA profile and technical measurements. Exclude personal identifiers. Network transmission requires a separate privacy decision.
 
-## Résultats et invariants
+## Results and invariants
 
-- `Result<T, E>` est `{ ok: true; value: T } | { ok: false; error: E }`.
-- Les erreurs sont visibles et récupérables lorsque `recoverable=true` ; aucun fallback géométrique
-  n'est présenté comme anatomie.
-- Provenance et attribution restent accessibles lorsque l'asset est affiché.
-- Le moteur 3D n'importe ni contenus pédagogiques ni traductions.
-- Chaque transition, erreur et appel de disposal est testable sans backend.
-
+- `Result<T, E>` is `{ ok: true; value: T } | { ok: false; error: E }`.
+- Show errors and allow recovery when `recoverable=true`. Never present fallback geometry as anatomy.
+- Keep provenance and attribution accessible while the asset is visible.
+- Keep educational content and translations outside the 3D engine's imports.
+- Every transition, error and disposal call can be tested without a backend.

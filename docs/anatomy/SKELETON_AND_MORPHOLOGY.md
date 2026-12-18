@@ -1,34 +1,34 @@
-# Squelette et morphologie adulte
+# Skeleton and adult morphology
 
-Le viewer d’accueil propose les modes **Organes**, **Squelette** et **Morphologie** et un sélecteur du corps de référence. Les trois modes partagent la scène WebGL. Dans **Organes**, le contrôle **Os dans le corps** superpose le sous-ensemble squelettique de BodyParts3D à la peau et aux organes du corps d’origine. Les profils saisis sont traités localement dans le navigateur.
+The home viewer offers **Organs**, **Skeleton** and **Morphology** modes and a reference body selector. All three modes share the WebGL scene. In **Organs**, **Bones in body** overlays a BodyParts3D skeletal subset on the original body's skin and organs. The browser processes profile inputs locally.
 
-## Superposition dans le corps d’origine
+## Skeletal overlay in the original body
 
-Le GLB associe les 138 éléments du composé officiel *skeleton (in vivo)* (FMA23876), dont des cartilages et des disques, et 18 os longs ou os du pied identifiés dans le composé du corps FMA20394. Les 156 éléments conservent leurs identifiants FJ et les coordonnées natives de l’archive BodyParts3D 4.0 PART-OF utilisée pour le corps d’origine. La simplification utilise un réglage cible de 0,7 mm et conserve les limites ouvertes. Le contrôle automatisé vérifie que chaque boîte englobante est contenue dans celle de l’enveloppe. La superposition fournit des repères anatomiques partiels, avec une sélection détaillée des références femme/homme dans le mode **Squelette**. [Manifeste de la superposition](../../public/assets/anatomy/bodyparts3d-skeletal-overlay.manifest.json) · [Archive officielle BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html).
+The GLB combines 138 elements of the official *skeleton (in vivo)* compound (FMA23876), including cartilage and discs, with 18 long bones or foot bones identified in the FMA20394 body compound. All 156 elements retain their FJ identifiers and native coordinates from the BodyParts3D 4.0 PART-OF archive used for the original body. Simplification targets 0.7 mm and preserves open boundaries. The automated check verifies that each bounding box lies inside the body envelope's bounding box. The overlay supplies partial landmarks. **Skeleton** offers detailed selection for the female and male references. [Overlay manifest](../../public/assets/anatomy/bodyparts3d-skeletal-overlay.manifest.json) · [Official BodyParts3D archive](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html).
 
-## Squelettes
+## Skeletons
 
-Les deux modèles proviennent du même ensemble BoneHub. Les profils enregistrés sont 39 ans, 180 cm et 90 kg pour la référence masculine, et 59 ans, 157 cm et 88 kg pour la référence féminine. Ce sont les mesures documentées par la source. La différence de géométrie entre les deux sujets peut refléter plusieurs facteurs individuels. La sixième vertèbre lombaire du sujet féminin est une variante du spécimen. [Description et limites de BoneHub](https://huggingface.co/datasets/BoneHub/visible-human-3d-models/blob/9cdfccfc74a42ea657c2adf055513e6371239f49/README.md) · [Publication source du Visible Human](https://doi.org/10.1038/s41597-022-01905-2).
+Both models come from the same BoneHub dataset. The source describes the male reference as 39 years old, 180 cm and 90 kg, and the female reference as 59 years old, 157 cm and 88 kg. Several individual factors may account for geometric differences between the two subjects. The sixth lumbar vertebra in the female reference is a specimen-specific variant. [BoneHub description and limitations](https://huggingface.co/datasets/BoneHub/visible-human-3d-models/blob/9cdfccfc74a42ea657c2adf055513e6371239f49/README.md) · [Visible Human source publication](https://doi.org/10.1038/s41597-022-01905-2).
 
-L’application expose tous les libellés de la version épinglée, 142 pour la référence masculine et 143 pour la féminine. La couverture s’étend du crâne aux pieds. Les phalanges sont regroupées par doigt ou orteil, le maxillaire avec le crâne et le coccyx avec le sacrum. Les coudes sont incomplets dans le scan, l’hyoïde est absent et les osselets de l’oreille ne disposent pas de segments séparés. Une couverture des 206 os individuellement exige des segmentations additionnelles vérifiées.
+The application exposes every label in the pinned release, 142 for the male reference and 143 for the female reference. Coverage extends from skull to feet. The dataset groups phalanges by finger or toe, the maxilla with the skull and the coccyx with the sacrum. The scans show incomplete elbows, omit the hyoid and lack separate segments for the auditory ossicles. Showing all 206 bones individually would require additional verified segmentations.
 
-Les GLB pèsent environ 6,02 et 6,73 Mo. Ils conservent le repère natif en millimètres. La simplification conserve les limites ouvertes et utilise une erreur cible de 0,6 mm dans Meshopt. Cette valeur est un réglage de conversion géométrique. Les identifiants sont propres à BoneHub. [Manifeste](../../public/assets/anatomy/visible-human-skeleton.manifest.json).
+The GLBs are approximately 6.02 and 6.73 MB. They retain the native millimeter coordinate frame. Meshopt simplification preserves open boundaries and uses a target error of 0.6 mm. This value is a geometry conversion setting. BoneHub supplies its own identifiers. [Manifest](../../public/assets/anatomy/visible-human-skeleton.manifest.json).
 
-## Morphologie
+## Morphology
 
-La vue paramétrique utilise Anny 0.6.2 avec ses maillages adultes. Les bornes de saisie sont 18 à 90 ans, 140 à 210 cm et 25 à 230 kg. La plage de poids effectivement réalisable dépend de la référence, de l’âge et de la taille. La vue affiche le poids estimé et signale tout ajustement à la borne réalisable. [Publication d’Anny et calibration](https://arxiv.org/html/2511.03589v3) · [Paramétrage des formes](https://naver.github.io/anny/build/shape_parameterization.html).
+The parametric view uses Anny 0.6.2 adult meshes. Input ranges are 18–90 years, 140–210 cm and 25–230 kg. The achievable weight range depends on the reference, age and height. The view displays an estimated weight and flags any adjustment to the nearest feasible limit. [Anny publication and calibration](https://arxiv.org/html/2511.03589v3) · [Shape parameterization](https://naver.github.io/anny/build/shape_parameterization.html).
 
-Le calcul interpole la forme de repos à partir de la calibration d’âge des auteurs. Il met à l’échelle la hauteur de la surface. Il recherche ensuite un paramètre de corpulence en comparant la masse visée à celle estimée à partir du volume à une densité fixe de 980 kg/m³, selon la convention d’Anny. Le coefficient Anny de musculature est fixé à 0,125 pour obtenir une plage de corpulence exploitable. Ce choix n’est lié à aucune mesure physiologique. Des personnes avec les mêmes mesures peuvent avoir des morphologies différentes. Le calcul s’applique uniquement à la surface paramétrique. [Manifeste et calibration](../../public/assets/anatomy/anny-adult.manifest.json).
+The calculation interpolates the rest shape using the authors' age calibration and scales the surface to the requested height. It then searches for a body shape parameter by comparing the target mass with a volume-based estimate at Anny's fixed density of 980 kg/m³. The muscle coefficient is fixed at 0.125 to obtain a usable range of shapes. This modeling choice has no physiological measurement behind it. People with the same measurements can have different body shapes. The calculation applies only to the parametric surface. [Manifest and calibration](../../public/assets/anatomy/anny-adult.manifest.json).
 
-## Reproduction
+## Reproduce the models
 
 ```sh
 python3 scripts/fetch-bonehub-stl.py
 node scripts/build-bonehub-skeleton.mjs --check
-# Archive BodyParts3D 4.0 PART-OF et table déjà utilisées par le pipeline d’organes
+# Use the BodyParts3D 4.0 PART-OF archive and table from the organ pipeline.
 node scripts/build-bodyparts3d-skeletal-overlay.mjs --check
-# Dans un environnement Python dédié avec anny==0.6.2 et torch==2.15.0
+# Run in a dedicated Python environment with anny==0.6.2 and torch==2.15.0.
 python scripts/build-anny-morphology.py --check
 ```
 
-Le premier script récupère uniquement les 285 STL de la version épinglée, vérifie les tailles et les SHA-256 et conserve les entrées hors Git. Omettre `--check` pour reconstruire les fichiers. Le générateur Anny compare l’interpolation à une évaluation indépendante de la grille exportée. Les vérifications de la plateforme contrôlent les GLB, les libellés, les paramètres de stature et de masse et le choix de l’élément sélectionné. [Attributions](../../public/assets/anatomy/LICENSE.md).
+The first script fetches only the 285 STL files from the pinned release, verifies sizes and SHA-256 checksums, and keeps inputs outside Git. Omit `--check` to rebuild the files. The Anny generator compares interpolation with an independent evaluation of the exported grid. Platform checks cover GLBs, labels, height and mass parameters, and selection of the intended element. [Attributions](../../public/assets/anatomy/LICENSE.md).

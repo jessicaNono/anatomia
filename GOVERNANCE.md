@@ -1,19 +1,18 @@
-# Gouvernance d’Anatomia
+# Anatomia governance
 
-Le dépôt de référence est [jessicaNono/anatomia](https://github.com/jessicaNono/anatomia).
-Sa propriétaire, [@jessicaNono](https://github.com/jessicaNono), décide de la feuille de route, des fusions, des accès en écriture, des versions et des déploiements officiels. Les publications scientifiques engagent leurs auteurs.
+The official repository is [jessicaNono/anatomia](https://github.com/jessicaNono/anatomia). Its owner, [@jessicaNono](https://github.com/jessicaNono), makes decisions about the roadmap, merges, write access, official releases and deployments. Authors are responsible for their scientific publications.
 
-## Soumettre et décider
+## Proposals and decisions
 
-1. Pour une nouvelle étude ou une modification de modèle, ouvrir une proposition avec une question, un comparateur et une mesure vérifiable. Les corrections limitées peuvent venir directement en pull request.
-2. Faire relire le code et les preuves. Toute modification d’une correspondance anatomique doit identifier les versions, les structures et les sources touchées. La personne responsable peut demander une expertise indépendante ou différer une décision.
-3. Les changements de `main` passent par une pull request et les contrôles CI. La propriétaire statue sur les contributions externes et peut fusionner ses propres changements après les contrôles. Les motifs de rejet ou d’acceptation sont consignés dans la discussion.
-4. La propriétaire publie les versions après vérification des licences et des résultats. Mettre à jour ensemble la version npm, le lockfile, la citation et le lien vers le code correspondant. Publier depuis le commit vérifié. Le déploiement du site est une opération distincte.
+1. Propose a study or model change by describing the question, comparator and a verifiable measure. Small fixes can go directly into a pull request.
+2. Request review of both the code and the evidence. Changes to anatomical mappings must identify the affected versions, structures and sources. The maintainer may seek independent expertise or defer a decision.
+3. Changes to `main` go through a pull request and CI checks. The owner decides on external contributions and may merge her own changes after checks pass. Record the reasons for acceptance or rejection in the discussion.
+4. The owner publishes releases after checking licenses and results. Update the npm version, lockfile, citation and corresponding source link together. Release from the verified commit. Deploy the site separately.
 
-## Niveau de preuve
+## Standards of evidence
 
-Les contrôles logiciels établissent des propriétés précises comme l’intégrité d’un GLB ou la reproduction d’une série. Toute mention de validation scientifique exige une revue datée indiquant la compétence du réviseur, son périmètre, la version étudiée, les réserves et les éventuels conflits d’intérêts. Une fusion ne vaut pas validation clinique. [Grille de revue anatomique](docs/validation/ANATOMICAL_REVIEW_CHECKLIST.md).
+Software checks establish specific properties such as GLB integrity or the reproducibility of a time series. Claims of scientific validation require a dated review documenting the reviewer's qualifications, scope, version examined, reservations and any conflicts of interest. Clinical validation requires separate evidence. [Anatomical review checklist](docs/validation/ANATOMICAL_REVIEW_CHECKLIST.md).
 
-## Droits et indépendance
+## Rights and independence
 
-Les contributeurs conservent leurs droits et accordent les licences correspondant à leurs contributions. Tout changement de licence doit respecter les droits existants. L’AGPL autorise les forks et l’usage commercial sous ses conditions. Les forks peuvent suivre une gouvernance indépendante. Merci d’identifier clairement leur origine et leur responsable pour éviter toute confusion avec le site officiel. [Licence du logiciel](LICENSE) · [Données et attributions](public/assets/anatomy/LICENSE.md).
+Contributors retain their rights and grant the licenses applicable to their work. Any license change must respect existing rights. The AGPL permits forks and commercial use under its terms. Forks may adopt independent governance. Please identify each fork's origin and maintainer clearly so users can distinguish it from the official site. [Software license](LICENSE) · [Data and attribution](public/assets/anatomy/LICENSE.md).

@@ -1,51 +1,48 @@
-# M0.2 — Tests et critères d'acceptation du futur viewer corps complet
+# M0.2 — Whole-body viewer tests and acceptance criteria
 
-Statut : **plan non exécuté, condition d'entrée M1**
+**Status — Unexecuted test plan. Required for M1 entry.**
 
-## Asset et mapping
+## Assets and mapping
 
-- 1 258 éléments PART-OF attendus, présents une seule fois ou explicitement justifiés.
-- `FMA20394` résolu vers la liste source verrouillée ; aucune entrée silencieusement perdue.
-- Chaque node distribué possède asset, release, `FJ…`, concept(s) `FMA…`, rôle, LOD et statut de revue.
-- Les 83 meshes du cœur M0 et leurs IDs restent inchangés ; l'équivalence avec le cœur du corps est
-  explicitement testée, jamais supposée.
-- Bounds, unités, axes, latéralité et transformations sont reproductibles entre builds.
+- Account for the 1,258 expected PART-OF elements exactly once each or justify exceptions explicitly.
+- Resolve `FMA20394` to the pinned source list and detect any lost entries.
+- Record the asset, release, `FJ…`, `FMA…` concepts, role, LOD and review status for each distributed node.
+- Preserve the 83 M0 heart meshes and their IDs. Explicitly test equivalence with the heart in the whole body.
+- Reproduce bounds, units, axes, laterality and transforms across builds.
 
-## Géométrie et rendu
+## Geometry and rendering
 
-- Rapport automatique des OBJ vides, NaN/Inf, triangles dégénérés, normales absentes/inversées,
-  composantes et surfaces ouvertes.
-- Corps complet visible et cadré au premier état READY sur chaque viewport approuvé.
-- Aucune structure hors frustum au recentrage ; resize, rotation et zoom conservent leur état prévu.
-- Aucun z-fighting, clipping ou transparence incorrecte classé critique par la revue visuelle.
-- Comparaison de silhouettes avant/après LOD sur vues antérieure, postérieure, latérales et obliques.
+- Automatically report empty OBJs, NaN/Inf values, degenerate triangles, missing or inverted normals, components and open surfaces.
+- Frame the entire body at the first READY state on each approved viewport.
+- Keep all structures within the frustum on recentering. Preserve the intended state on resize, rotation and zoom.
+- Visual review must find zero critical cases of z-fighting, clipping or incorrect transparency.
+- Compare outlines before and after LOD changes from anterior, posterior, lateral and oblique views.
 
-## Chargement, erreurs et ressources
+## Loading, errors and resources
 
-- Cache froid, reprise, 404, timeout, GLB invalide, checksum incorrect, annulation et retry.
-- Pas d'indicateur infini ; erreur accessible et récupération sans double scène.
-- Chargement/déchargement répété des bundles sans croissance monotone des géométries/textures.
-- Perte/restauration WebGL gérée selon le contrat viewer.
+- Test cold cache, resumption, 404, timeout, invalid GLB, checksum mismatch, cancellation and retry.
+- Bound loading time, show accessible errors and recover with a single scene.
+- Repeatedly load and unload bundles and check for monotonic growth in geometry and texture counts.
+- Handle WebGL loss and restoration according to the viewer contract.
 
-## Navigation, responsive et accessibilité
+## Navigation, responsive behavior and accessibility
 
-- Orbite, zoom, déplacement et recentrage sur Chromium, Firefox, WebKit et viewports mobile/tablette.
-- Contrôles clavier/tactiles, focus visible, libellés accessibles et `prefers-reduced-motion`.
-- Panneaux repliés : cible visuelle de 80 % de surface utile viewer sur desktop.
-- Tiroirs mobiles sans masquer durablement le corps ni chevaucher les commandes.
+- Test orbit, zoom, pan and recentering on Chromium, Firefox, WebKit and mobile and tablet viewports.
+- Verify keyboard and touch controls, visible focus, accessible labels and `prefers-reduced-motion`.
+- Target 80% of usable desktop space for the viewer with panels collapsed.
+- Ensure mobile drawers leave controls accessible and avoid prolonged obstruction of the body.
 
 ## Performance
 
-- Exécuter LOAD-01 et ORBIT-01 cinq fois après échauffement sur appareils réels approuvés.
-- Rapporter valeurs brutes et agrégats ; ne pas marquer conforme avant approbation des budgets.
-- Tester chaque LOD et stratégie de bundle, y compris bascule sous mouvement caméra.
+- Run LOAD-01 and ORBIT-01 five times after warm-up on approved physical devices.
+- Report raw and aggregate values. Await budget approval before declaring compliance.
+- Test each LOD and bundle strategy, including swaps during camera motion.
 
-## Validation humaine
+## Human review
 
-- Anatomiste : cohérence générale, latéralité, relations spatiales, structures manquantes/insuffisantes.
-- QA visuelle : hiérarchie, lisibilité, responsive et comparaison de baselines.
-- Licences : manifest, attribution, modifications et fichiers redistribués exacts.
-- Produit/architecture : contrats corps → organe et comportement des états.
+- **Anatomist** — Overall consistency, laterality, spatial relationships and missing or insufficient structures.
+- **Visual QA** — Hierarchy, readability, responsive behavior and baseline comparison.
+- **Licensing** — Manifest, attribution, modifications and exact redistributed files.
+- **Product and architecture** — Body-to-organ contracts and state behavior.
 
-Le futur viewer n'est acceptable que si tous les contrôles bloquants sont exécutés sur le même commit
-et le même SHA d'asset. Une capture ou un build réussi ne suffit pas.
+Viewer acceptance requires every blocking check to run against the same commit and asset SHA. A screenshot or a successful build alone is insufficient.

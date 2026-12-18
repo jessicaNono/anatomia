@@ -1,52 +1,49 @@
-# Composition cible du futur explorateur du corps humain
+# Proposed layout for the human body explorer
 
-Statut : **proposition produit, non fonctionnelle et non autorisée pour M1**.
+**Status — Product concept only. M1 implementation requires approval.**
 
-## Principe
+## Design principle
 
-Le premier écran définitif présente un corps humain complet comme espace principal. Le cœur M0 reste un
-démonstrateur de rendu isolé ; il ne définit pas la page d'accueil finale.
+The complete human body should dominate the opening screen. The isolated M0 heart serves as a rendering demonstration. The intended landing page starts with the whole body.
 
 ```text
-┌ En-tête compact : identité · Explorer · Parcours · Quiz · langue · paramètres ┐
-├ Navigation repliable ───────┬ Espace 3D dominant ─────────────┬ Inspecteur ──┤
-│ recherche                   │ corps humain complet             │ structure    │
-│ systèmes                    │ caméra libre et contextuelle     │ traductions  │
-│ couches                     │ contrôles flottants minimaux     │ modes        │
-│ filtres                     │ provenance toujours accessible   │ sources      │
-└─────────────────────────────┴──────────────────────────────────┴──────────────┘
+┌ Compact header · Brand · Explore · Tour · Quiz · Language · Settings ┐
+├ Collapsible navigation ──┬ Main 3D scene ──────────────┬ Inspector ──┤
+│ Search                   │ Whole human body            │ Structure   │
+│ Systems                  │ Free and contextual camera  │ Translations│
+│ Layers                   │ Minimal floating controls   │ Modes       │
+│ Filters                  │ Provenance always available │ Sources     │
+└──────────────────────────┴─────────────────────────────┴─────────────┘
 ```
 
-Les deux panneaux sont repliables. Sur mobile, ils deviennent des tiroirs modaux et ne réduisent jamais
-la surface initiale du viewer. Le modèle reste visible pendant les transitions de contexte afin de
-conserver la relation spatiale corps → organe.
+Both panels collapse. On mobile they open as modal drawers, preserving the viewer's initial area. The model stays visible during context transitions so users can follow the spatial relationship between body and organ.
 
-## Parcours de référence
+## Reference workflow
 
-1. `BODY_OVERVIEW` : corps entier, aucune structure sélectionnée.
-2. `SYSTEM_FOCUS` : un système est mis en contexte sans inventer de précision anatomique.
-3. `ORGAN_SELECTED` : une structure mappée et revue est mise en évidence.
-4. `ORGAN_DETACHING` : transition spatiale réversible montrant l'origine de l'organe.
-5. `ORGAN_INSPECTION` : asset d'inspection détaillé, relié au même identifiant canonique.
-6. `STRUCTURE_INSPECTION` : sous-structure validée, si un mapping autorisé existe.
-7. `PHYSIOLOGY_SIMULATION` : asset déformable séparé et statut pédagogique explicite.
-8. `ORGAN_RESTORING` : retour déterministe à la pose et à la caméra du corps.
+1. `BODY_OVERVIEW` — Show the entire body with no selection.
+2. `SYSTEM_FOCUS` — Show a system in context within the limits of the anatomical data.
+3. `ORGAN_SELECTED` — Highlight a mapped and reviewed structure.
+4. `ORGAN_DETACHING` — Show a reversible spatial transition from the organ's original position.
+5. `ORGAN_INSPECTION` — Display the detailed inspection asset linked to the same canonical ID.
+6. `STRUCTURE_INSPECTION` — Show a validated substructure if an authorized mapping exists.
+7. `PHYSIOLOGY_SIMULATION` — Use a separate deformable asset with explicit educational status.
+8. `ORGAN_RESTORING` — Return deterministically to the saved body pose and camera.
 
-Les étapes 3 à 8 restent bloquées par les jalons de gouvernance applicables.
+Steps 3–8 remain subject to the applicable governance gates.
 
-## Composition visuelle
+## Visual layout
 
-- Viewer plein écran logique, avec chrome applicatif compact et panneaux superposables.
-- Informations techniques et provenance dans un tiroir secondaire, jamais dans l'axe visuel principal.
-- Contrôles permanents limités à rotation, déplacement, zoom, recentrage et accès au mode immersif.
-- États indisponibles visibles mais désactivés, accompagnés de « À venir ».
-- Transitions de 250–600 ms, interrompables, instantanées avec `prefers-reduced-motion`.
-- Aucune couleur de système ou de structure sans palette documentée et revue.
+- Use the available screen for the viewer with compact application controls and overlay panels.
+- Put technical information and provenance in a secondary drawer away from the main line of sight.
+- Limit permanent controls to rotation, pan, zoom, recentering and immersive mode.
+- Disable unavailable features and label them “Coming soon.”
+- Allow users to interrupt transitions lasting 250–600 ms. Apply changes instantly with `prefers-reduced-motion`.
+- Assign system or structure colors only after documenting and reviewing the palette.
 
-## Critères d'acceptation visuelle futurs
+## Future visual acceptance criteria
 
-- Corps entier visible au premier frame READY sur les profils QA retenus.
-- Panneaux repliés : au moins 80 % de la surface utile consacrée au viewer sur desktop.
-- Aucun panneau ne couvre la structure sélectionnée après une transition caméra.
-- Origine corporelle de l'organe encore compréhensible pendant le détachement.
-- Retour au corps sans saut de pose, de couche ou de sélection.
+- The entire body is visible in the first READY frame on the selected QA profiles.
+- With panels collapsed, the viewer covers at least 80% of usable desktop space.
+- Panels leave the selected structure visible after camera transitions.
+- The organ's original location remains clear during detachment.
+- Returning to the body preserves pose, layer and selection continuity.

@@ -1,24 +1,24 @@
-# Laboratoire cérébral
+# Brain laboratory
 
-La route `/cerveau` réunit deux outils indépendants. L’atlas affiche la géométrie statique de l’encéphale. Le calcul explore la réponse d’une paire théorique de populations à des impulsions rectangulaires. La sélection FMA ou FJ ne change ni les paramètres ni les résultats. Le modèle n’a fait l’objet d’aucune validation clinique ou calibration sur des observations humaines.
+The `/cerveau` route provides two independent tools. The atlas displays static brain geometry. The simulation explores the response of two theoretical populations to rectangular pulses. Selecting an FMA concept or FJ element leaves the simulation parameters and results unchanged. The model has undergone neither clinical validation nor calibration against human observations.
 
 ## Atlas
 
-Le GLB contient les 59 éléments uniques associés à `FMA50801` dans BodyParts3D 4.0 PART-OF, pour 322 262 triangles et 6 274 988 octets. L’interface expose 19 concepts de la table PART-OF et chaque FJ individuellement. Les noms FJ proviennent des en-têtes OBJ. Les appartenances aux concepts peuvent se recouper. La conversion conserve les coordonnées natives en millimètres et l’ordre des triangles, indexe les paires position/normale exactes et normalise la longueur des normales. La lumière et les matériaux sont choisis pour l’inspection visuelle. Le maillage et ses correspondances n’ont pas fait l’objet d’une revue anatomique indépendante.
+The GLB contains the 59 unique elements associated with `FMA50801` in BodyParts3D 4.0 PART-OF, totaling 322,262 triangles and 6,274,988 bytes. The interface exposes 19 PART-OF concepts and each FJ element individually. FJ names come from OBJ headers. Concept memberships can overlap. Conversion preserves native millimeter coordinates and triangle order, indexes exact position/normal pairs and normalizes normals to unit length. Lighting and materials support visual inspection. Independent anatomical review of the mesh and mappings remains outstanding.
 
-Dans la vue du corps, le même fichier est chargé séparément et aligné sur l’enveloppe par les coordonnées source. Les 59 pièces y forment une seule sélection, l’encéphale `FMA50801`. L’exploration détaillée s’ouvre depuis la fiche. Si le chargement du cerveau échoue, l’enveloppe et les autres organes restent utilisables. [Correspondance terminologique FIPAT et FMA](https://ifaa.unifr.ch/Public/TNAEntryPage/auto/part/FR/TAH5257%20P2%20FR.htm).
+In the body view, the viewer loads the same file separately and aligns it with the envelope using source coordinates. The 59 parts form a single selection, the brain (`FMA50801`). Open detailed exploration from the information panel. If the brain fails to load, the envelope and other organs remain usable. [FIPAT and FMA terminology mapping](https://ifaa.unifr.ch/Public/TNAEntryPage/auto/part/FR/TAH5257%20P2%20FR.htm).
 
-Vérifier l’archive, l’index, le GLB et le manifeste sous Node 22 depuis la racine du dépôt.
+Check the archive, index, GLB and manifest from the repository root with Node 22.
 
 ```bash
 node scripts/build-bodyparts3d-brain.mjs --check
 ```
 
-Le script lit les deux ressources épinglées sous `.cache/anatomy-sources/`. Le manifeste donne les SHA-256, le compte de triangles, les bornes, les identifiants FMA/FJ et les noms fournis par la source. [Téléchargements officiels BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html), [licence et attribution](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html), [manifeste](../../public/assets/anatomy/bodyparts3d-brain.manifest.json).
+The script reads the two pinned resources in `.cache/anatomy-sources/`. The manifest lists SHA-256 checksums, triangle count, bounds, FMA/FJ identifiers and source names. [Official BodyParts3D downloads](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html) · [License and attribution](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) · [Manifest](../../public/assets/anatomy/bodyparts3d-brain.manifest.json).
 
-## Équations et unités
+## Equations and units
 
-Le solveur utilise les équations 11, 12 et 15 en temps continu de Wilson et Cowan avec deux populations homogènes. Les poids, pentes, seuils et coefficients réfractaires par défaut reprennent le jeu de la figure 4. Les constantes de temps, les conditions initiales et les impulsions du laboratoire constituent un protocole illustratif. [Wilson et Cowan, *Biophysical Journal*, 1972, DOI 10.1016/S0006-3495(72)86068-5](https://pmc.ncbi.nlm.nih.gov/articles/PMC1484078/).
+The solver implements Wilson and Cowan's continuous-time equations 11, 12 and 15 for two homogeneous populations. The default weights, slopes, thresholds and refractory coefficients follow the parameter set in Figure 4. The lab's time constants, initial conditions and pulses form an illustrative protocol. [Wilson and Cowan, *Biophysical Journal*, 1972, DOI 10.1016/S0006-3495(72)86068-5](https://pmc.ncbi.nlm.nih.gov/articles/PMC1484078/).
 
 ```text
 τE dE/dt = −E + (kE − rE E) SE(wEE E − wIE I + P(t))
@@ -28,29 +28,29 @@ LX(x) = 1 / (1 + exp(−aX (x − θX)))
 SX(x) = LX(x) − LX(0)
 kX    = 1 − LX(0)
 
-P(t) = fondE + amplitudeE × u(t)
-Q(t) = fondI + amplitudeI × u(t)
+P(t) = baselineE + amplitudeE × u(t)
+Q(t) = baselineI + amplitudeI × u(t)
 ```
 
-Le premier indice d’un poids désigne la source et le second la cible. Les contributions de I portent un signe négatif dans les arguments des sigmoïdes. `E`, `I`, `P`, `Q` et les poids sont sans unité. Les valeurs d’activité relatives au modèle peuvent être signées. `t` et `τ` sont en millisecondes. Une amplitude ou une courbe ne se convertit pas en courant, en hertz, en EEG ni en activité d’une région. Aucune propagation spatiale, mesure d’un sujet ou modélisation de réaction comportementale n’est fournie.
+The first subscript of a weight identifies the source and the second the target. Contributions from I enter the sigmoid arguments with a negative sign. `E`, `I`, `P`, `Q` and the weights are dimensionless. Relative model activity can be signed. Time `t` and time constants `τ` are in milliseconds. There is no direct conversion from a model amplitude or trace to electric current, hertz, EEG or regional brain activity. The model excludes spatial propagation, subject measurements and behavioral responses.
 
-## Conditions de calcul
+## Simulation conditions
 
-- `u(t)` vaut 1 sur chaque intervalle `[début, fin)` et 0 ailleurs. La période va d’un début au suivant. Les limites entières en millisecondes coïncident avec la grille d’intégration.
-- Le témoin utilise les mêmes conditions initiales, constantes, poids et entrées de fond avec `u(t) = 0`. La lecture au curseur donne `ΔE = E − E_témoin` et `ΔI = I − I_témoin`.
-- L’intégration Runge–Kutta d’ordre 4 à pas fixe maintient l’entrée constante sur chacun des intervalles de grille. Le pas est choisi parmi 0,125, 0,25, 0,5 et 1 ms et doit rester inférieur ou égal au dixième de la plus petite constante de temps. La plage du laboratoire est de 100 à 4 000 ms, avec au plus 10 impulsions sans chevauchement.
-- L’écart maximal affiché compare les états sur la même grille temporelle à `Δt` et `Δt/2` pour E et I dans l’essai et le témoin. Il fournit un contrôle de sensibilité numérique pour ce protocole. Une faible différence entre les grilles ne démontre ni l’exactitude scientifique ni la stabilité pour d’autres paramètres.
-- Le graphique conserve les extrema par groupe d’échantillons lorsque l’espace d’affichage est limité. La lecture au curseur et le CSV utilisent tous les échantillons de la grille, fin de simulation comprise. Les colonnes `input_e_model` et `input_i_model` donnent les entrées de l’essai au temps de la ligne. Les entrées du témoin sont les deux valeurs de fond du protocole.
+- `u(t)` equals 1 on each interval `[start, end)` and 0 elsewhere. The period runs from one pulse onset to the next. Integer millisecond boundaries align with the integration grid.
+- The control uses the same initial conditions, constants, weights and background inputs with `u(t) = 0`. The cursor reports `ΔE = E − E_control` and `ΔI = I − I_control`.
+- Fixed-step fourth-order Runge–Kutta integration holds the input constant over each grid interval. Choose a step of 0.125, 0.25, 0.5 or 1 ms, at most one tenth of the smaller time constant. The lab accepts durations of 100–4,000 ms and up to 10 nonoverlapping pulses.
+- The displayed maximum difference compares states at matching times for `Δt` and `Δt/2`, covering E and I for both trial and control. It measures numerical sensitivity for this protocol. Scientific accuracy and stability for other parameters require separate evidence.
+- When screen space is limited, the chart preserves the extrema of each sample group. Cursor readouts and CSV exports use every grid sample, including the final time. Columns `input_e_model` and `input_i_model` give the trial inputs at each row's time. The control inputs are the protocol's two background values.
 
-## Reproduire un calcul
+## Reproduce a calculation
 
-1. Régler la stimulation et les paramètres des populations, puis calculer la réponse.
-2. Télécharger le JSON de protocole et le CSV de séries. Le JSON versionne les équations et le solveur par le schéma `anatomia.wilson-cowan.v1` et contient les paramètres, unités et diagnostic. Les deux exports correspondent au dernier calcul. Des moteurs JavaScript différents peuvent introduire de légères différences d’arrondi.
-3. Réimporter le JSON dans l’interface ou utiliser la commande ci-dessous avec le chemin du fichier exporté.
+1. Set the stimulus and population parameters, then select **Compute response**.
+2. Download **JSON protocol** and **CSV time series**. The JSON uses the `anatomia.wilson-cowan.v1` schema to version the equations and solver and contains the parameters, units and diagnostic. Both exports reflect the last run. JavaScript engines may differ slightly in rounding.
+3. Import the JSON in the interface or pass the exported file path to the command below.
 
-## Expérience de référence en ligne de commande
+## Run the reference experiment from the command line
 
-L’expérience compare la réponse d’une paire de populations à une stimulation et à son témoin. Après `npm ci`, lancer les commandes depuis la racine du dépôt avec la version de Node indiquée dans `.nvmrc`.
+The experiment compares the response of a pair of populations with a matched control. After `npm ci`, run these commands from the repository root with the Node version in `.nvmrc`.
 
 ```bash
 npm run research
@@ -58,9 +58,13 @@ npm run research -- --preset train
 npm run research -- --preset balanced
 ```
 
-Le calcul reprend le solveur de l’interface. Chaque exécution crée un sous-dossier distinct dans `results/`. Le fichier `protocol.json` contient les paramètres utilisés et le diagnostic recalculé. Le fichier `series.csv` conserve les deux activités, leurs témoins et les entrées à chaque instant. Le fichier `summary.json` précise les versions, les empreintes SHA-256 du solveur et des sorties, le premier instant du maximum de |E − E_témoin| sur la grille et sa valeur.
+The command uses the same solver as the interface. Each run creates a separate subdirectory in `results/`.
 
-Pour reproduire le protocole par défaut et comparer les séries sur la même installation, lancer les commandes suivantes. Le premier argument peut aussi pointer vers le fichier JSON exporté dans le laboratoire.
+- `protocol.json` contains the parameters used and the recalculated diagnostic.
+- `series.csv` records both activities, their controls and the trial inputs at every time point.
+- `summary.json` records versions, SHA-256 hashes of the solver and output files, and the time and value of the first maximum of `|E − E_control|` on the grid.
+
+Run the following commands to repeat the default protocol and compare the time series on the same installation. You can also pass a JSON file exported from the lab to `--protocol`.
 
 ```sh
 first=$(npm run --silent research)
@@ -68,12 +72,12 @@ second=$(npm run --silent research -- --protocol "$first/protocol.json")
 cmp "$first/series.csv" "$second/series.csv"
 ```
 
-| Protocole | Premier maximum de l’écart absolu E | Valeur arrondie | Écart maximal entre pas |
+| Protocol | Time of first maximum absolute E difference | Rounded value | Maximum step difference |
 |---|---:|---:|---:|
-| `pulse` | 232 ms | 0,4725943264 | 1,95 × 10⁻⁷ |
-| `train` | 225 ms | 0,0539222715 | 4,86 × 10⁻¹¹ |
-| `balanced` | 270 ms | 0,0391675160 | 1,48 × 10⁻¹⁰ |
+| `pulse` | 232 ms | 0.4725943264 | 1.95 × 10⁻⁷ |
+| `train` | 225 ms | 0.0539222715 | 4.86 × 10⁻¹¹ |
+| `balanced` | 270 ms | 0.0391675160 | 1.48 × 10⁻¹⁰ |
 
-Ces repères proviennent du calcul en version 0.1.0, Node 22.23.1, sur 2 001 échantillons espacés de 0,5 ms. Ils permettent de détecter une régression logicielle. La comparaison entre machines doit tenir compte de l’arrondi. Le test du premier protocole accepte une différence absolue sur l’amplitude inférieure à 5 × 10⁻¹⁰, vérifie le temps du pic et borne l’écart entre pas à 2 × 10⁻⁷. Ces seuils sont propres à cet exemple. Pour citer une expérience, conserver les trois fichiers, la révision Git et tout changement local au solveur.
+These reference values come from version 0.1.0 on Node 22.23.1 with 2,001 samples spaced 0.5 ms apart. They help detect software regressions. Allow for rounding when comparing machines. The first protocol's test requires an absolute amplitude difference below 5 × 10⁻¹⁰, checks peak time and limits the step difference to 2 × 10⁻⁷. These thresholds apply to this example only. When citing an experiment, keep all three files, the Git revision and any local changes to the solver.
 
-Le calcul et les exports s’exécutent localement. Les limites de paramètres sont des garde-fous numériques. Les tests comparent notamment le solveur à la réponse analytique de deux populations découplées et vérifient la conservation du témoin, les bornes des impulsions, la comparaison des pas et la réimportation. L’exactitude scientifique des géométries, l’aptitude à une expérience ciblée et l’interprétation biomédicale restent à évaluer par les responsables scientifiques concernés.
+Calculations and exports run locally. Parameter limits provide numerical safeguards. Tests compare the solver with the analytical response of two decoupled populations and check control consistency, pulse boundaries, step refinement and protocol reimport. The relevant scientific reviewers still need to assess the geometry's accuracy, suitability for a particular experiment and biomedical interpretation.

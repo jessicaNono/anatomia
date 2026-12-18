@@ -1,27 +1,25 @@
-# Décisions dépendantes d'une expertise externe
+# Decisions requiring external expertise
 
-| Décision | Expertise / propriétaire requis | Preuve attendue | Bloque |
+| Decision | Required expertise or owner | Expected evidence | Blocks |
 |---|---|---|---|
-| Exactitude du corps BodyParts3D pour le MVP | Anatomiste ou enseignant en anatomie qualifié | Rapport versionné et checklist signée | Ouverture scientifique de M1 |
-| Aptitude du cœur M0 à la coupe statique | Anatomiste cardiaque + spécialiste visualisation 3D | Inventaire des défauts, verdict par scénario de coupe | Promesse M2 |
-| Terminologie latine de référence et traductions FR/DE/EN | Terminologue médical + réviseurs natifs | Source terminologique, version, revue par langue | M4 et libellés publiés |
-| Modèle déformable M3 | Anatomiste cardiaque, expert biomécanique/animation, juridique achats/licences | Cahier des charges, licence, coût, provenance, protocole de validation | M3 |
-| Niveau de revendication pédagogique | Responsable scientifique/juridique | Texte de disclaimer et limites approuvés | Publication |
-| Compatibilité ShareAlike d'un import Z-Anatomy ciblé | Conseil juridique/licensing | Fiche d'asset et décision de distribution | Chaque import Z-Anatomy |
-| Appareils et navigateurs officiellement supportés | Produit, QA et accessibilité | Matrice disponible physiquement et politique de support | Mesures M1 |
-| Budgets de performance | Tech lead + produit | Approbation des seuils et dérogations | Clôture M1 |
-| Critères WCAG et alternative au contenu 3D | Expert accessibilité | Plan de conformité et protocole d'audit | Bêta/publication |
-| Politique de télémétrie éventuelle | Vie privée/juridique/sécurité | Minimisation, consentement, conservation et DPA si nécessaire | Tout envoi de métriques |
+| Accuracy of the BodyParts3D body for the MVP | Anatomist or qualified anatomy instructor | Versioned report and signed checklist | Scientific clearance for M1 |
+| Suitability of the M0 heart for static sections | Cardiac anatomist and 3D visualization specialist | Defect inventory and verdict for each section scenario | M2 commitment |
+| Reference Latin terminology and French, German and English translations | Medical terminologist and native-language reviewers | Terminology source, version and review for each language | M4 and published labels |
+| M3 deformable model | Cardiac anatomist, biomechanics or animation expert, procurement and licensing counsel | Requirements, license, cost, provenance and validation protocol | M3 |
+| Scope of educational claims | Scientific and legal leads | Approved disclaimer and limitations | Publication |
+| ShareAlike compatibility for a targeted Z-Anatomy import | Licensing counsel | Asset record and distribution decision | Each Z-Anatomy import |
+| Officially supported devices and browsers | Product, QA and accessibility leads | Physical device inventory and support policy | M1 measurements |
+| Performance budgets | Technical and product leads | Approval of thresholds and exceptions | M1 completion |
+| WCAG criteria and alternatives to 3D content | Accessibility specialist | Compliance plan and audit protocol | Beta and publication |
+| Potential telemetry policy | Privacy, legal and security leads | Data minimization, consent, retention and a DPA if needed | Any transmission of metrics |
 
-## Questions ouvertes à soumettre
+## Questions for decision-makers
 
-1. Quel niveau d'enseignement vise le MVP (grand public, secondaire, universitaire, professionnel) ?
-2. Quel professionnel possède l'autorité finale d'acceptation anatomique et sous quel délai ?
-3. Quels appareils réels sont disponibles pour les mesures et qui signe les dérogations ?
-4. Quel niveau de validation est attendu pour M3 : illustration narrative, animation experte ou modèle
-   quantitatif ? Ces catégories ne doivent pas être confondues.
+1. Which audience does the MVP target — the general public, secondary school students, university students or professionals?
+2. Who has final authority to accept the anatomy, and what is the deadline?
+3. Which physical devices are available for measurements, and who signs exceptions?
+4. Which level of validation does M3 require? A narrative illustration, expert-reviewed animation and quantitative model each require different evidence.
 
-## Distribution du projet de recherche
+## Research project distribution
 
-À partir de la version 0.1.0, la distribution du code est ouverte sous [AGPL-3.0-only](../../LICENSE). Les modèles peuvent être téléchargés séparément avec leurs [licences et attributions](../../public/assets/anatomy/LICENSE.md). La [gouvernance](../../GOVERNANCE.md) précise les décisions réservées à la responsable du dépôt et le périmètre des revues scientifiques.
-
+From version 0.1.0, the code is open source under [AGPL-3.0-only](../../LICENSE). Models can be downloaded separately under their [licenses and attribution requirements](../../public/assets/anatomy/LICENSE.md). The [governance policy](../../GOVERNANCE.md) defines which decisions the repository owner reserves and what scientific reviews cover.

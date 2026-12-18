@@ -1,27 +1,27 @@
-name: Étude ou correction scientifique
-description: Proposer une expérience reproductible ou documenter une divergence anatomique.
+name: Research proposal or scientific correction
+description: Propose a reproducible experiment or document an anatomical discrepancy.
 body:
   - type: markdown
     attributes:
-      value: "Les signalements sont publics. Retirez toute donnée personnelle ou de santé."
+      value: "Issues are public. Remove personal and health information before submitting."
   - type: textarea
     id: question
     attributes:
-      label: Question ou divergence observée
-      description: Précisez la version et, si pertinent, le corps et les identifiants des structures.
+      label: Question or observed discrepancy
+      description: Include the version and, where relevant, the reference body and structure identifiers.
     validations:
       required: true
   - type: textarea
     id: method
     attributes:
-      label: Protocole et comparateur
-      description: Étapes, paramètres, mesure, témoin ou référence de comparaison.
+      label: Protocol and comparator
+      description: Describe the steps, parameters, measurement and control or reference for comparison.
     validations:
       required: true
   - type: textarea
     id: evidence
     attributes:
-      label: Sources, critères de réussite et limites
-      description: Indiquez les DOI ou liens, les résultats disponibles et les points à faire vérifier.
+      label: Sources, success criteria and limitations
+      description: Include DOIs or links, available results and anything that still needs verification.
     validations:
       required: true

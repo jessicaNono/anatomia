@@ -29,9 +29,9 @@ Runtime: Node 22.23.1, npm 10.9.8.
 | Lint | PASS | `npm run lint` |
 | Production build | PASS | Next.js static route generated |
 | GLB parsing | PASS | 83 total and 83 visible meshes; non-empty bounds |
-| Firefox localhost | PASS | `MODÈLE PRÊT`, WebGL active, 83 meshes |
-| Firefox LAN address | PASS | `MODÈLE PRÊT` after origin repair |
-| Chrome | PASS | `MODÈLE PRÊT`; actual canvas rendered |
+| Firefox localhost | PASS | Model ready (translated status), WebGL active, 83 meshes |
+| Firefox LAN address | PASS | Model ready (translated status) after origin repair |
+| Chrome | PASS | Model ready (translated status); actual canvas rendered |
 | Responsive narrow viewport | PASS | viewer prioritized; side panels removed without overlap |
 | Rotation | PASS | drag produced a visibly different anatomical view |
 | Zoom | PASS | wheel input changed camera distance |

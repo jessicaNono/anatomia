@@ -1,66 +1,59 @@
-# Dossier d'autorisation M1
+# M1 authorization dossier
 
-Date : 2026-11-21
+**Date** — 2026-11-21
 
-## Portée autorisée avant M1
+## Authorized scope before M1
 
-Ce dossier couvre la provenance, la revue anatomique, le mapping sémantique, les contrats du viewer,
-les budgets de performance et le plan de tests. Il n'autorise aucune fonctionnalité M1.
+This dossier covers provenance, anatomical review, semantic mapping, viewer contracts, performance budgets and test planning. M1 functionality requires separate authorization.
 
-## Décisions acquises
+## Decisions already made
 
-- BodyParts3D 4.0 est la source principale M1 (`ADR-0003`).
-- Z-Anatomy est limité aux imports ciblés et audités.
-- Aucun asset NIH 3D sans licence confirmée.
-- Le cœur M0 et ses 83 meshes sont conservés sans revendication d'approbation médicale.
-- Le cœur déformable de M3 sera un asset distinct.
-- Node 22 LTS est la version de référence ; `package-lock.json` est obligatoire.
+- BodyParts3D 4.0 is the primary M1 source (`ADR-0003`).
+- Z-Anatomy imports must be targeted and audited.
+- NIH 3D assets require a confirmed license.
+- Retain the M0 heart and its 83 meshes without claiming medical approval.
+- The M3 deformable heart will be a separate asset.
+- Node 22 LTS is the reference runtime. The `package-lock.json` file is mandatory.
 
-## Contrôles préalables à l'ouverture de M1
+## Prerequisites for opening M1
 
-Le statut détaillé et normatif est maintenu dans `M1_AUTHORIZATION_STATUS.md`. `VERIFIED` et
-`APPROVED` ne sont pas interchangeables.
+`M1_AUTHORIZATION_STATUS.md` contains the authoritative status record. Technical verification (`VERIFIED`) and responsible approval (`APPROVED`) are separate decisions.
 
-| Condition | Preuve attendue | État |
+| Condition | Expected evidence | Status |
 |---|---|---|
-| Source M1 décidée | ADR-0003 accepté | Vérifié |
-| Licence et attribution BodyParts3D enregistrées | Registre + notice adjacente | Vérifié |
-| Archive officielle reproductible | SHA-256 d'un téléchargement propre et test ZIP | Vérifié |
-| Responsable de validation anatomique nommé | Nom, rôle, périmètre et procédure de signature | Bloqué — expertise externe |
-| Checklist anatomique approuvée | Version signée par le responsable | Bloqué — expertise externe |
-| Mapping minimal défini | Schéma, règles d'identifiants, statuts et tests | Vérifié au niveau spécification |
-| Contrat du viewer approuvé | Interfaces et erreurs documentées | À approuver |
-| Appareils de référence disponibles | Inventaire matériel/navigateur réel | Bloqué — décision produit/QA |
-| Budgets de performance approuvés | Seuils M1 et méthode de mesure | À approuver |
-| Plan de tests M1 approuvé | Matrice automatisée et critères d'échec | À approuver |
-| Runtime CI | Node 22 LTS + `npm ci` | Workflow ajouté ; exécution distante non vérifiée |
+| M1 source selected | ADR-0003 accepted | Verified |
+| BodyParts3D license and attribution recorded | Register and adjacent notice | Verified |
+| Official archive reproducible | Clean download SHA-256 and ZIP test | Verified |
+| Anatomical review lead appointed | Name, role, scope and signature procedure | Blocked — external expertise |
+| Anatomical checklist approved | Version signed by the lead | Blocked — external expertise |
+| Minimum mapping defined | Schema, identifier rules, statuses and tests | Verified at specification level |
+| Viewer contract approved | Interfaces and errors documented | Awaiting approval |
+| Reference devices available | Actual hardware and browser inventory | Blocked — product and QA decision |
+| Performance budgets approved | M1 thresholds and measurement method | Awaiting approval |
+| M1 test plan approved | Automation matrix and failure criteria | Awaiting approval |
+| CI runtime | Node 22 LTS and `npm ci` | Workflow added, remote run unverified at this milestone |
 
-## Verdict actuel
+## Decision at the time of review
 
-**M1 n'est pas encore autorisé.** La provenance binaire est vérifiée et les documents techniques sont
-prêts à être approuvés, mais le
-responsable de revue anatomique, le parc de référence et les approbations des contrats/budgets/tests
-restent nécessaires. Aucun développement fonctionnel M1 ne doit commencer avant mise à jour explicite
-de ce tableau et décision de gouvernance.
+**M1 authorization remained pending.** Binary provenance was verified and the technical documents were ready for approval. The review lead, reference devices and approval of contracts, budgets and tests were still outstanding. Functional M1 development requires an explicit update to this table and a governance decision.
 
-## Vérifications du dossier
+## Dossier verification
 
-Exécutées le 2026-11-21 avec Node 22.23.1 :
+Checks ran on 2026-11-21 with Node 22.23.1.
 
-| Contrôle | Résultat |
+| Check | Result |
 |---|---|
-| Manifest et `package.json` parsables | Réussi |
-| `git diff --check` | Réussi |
-| `npm run typecheck` | Réussi |
-| `npm test` | Réussi — 1 test sur 1 |
-| `npm run lint` | Réussi |
-| `npm run build` | Réussi |
-| Intégrité archive BodyParts3D (`unzip -t`) | Réussi |
+| Manifest and `package.json` parsing | Passed |
+| `git diff --check` | Passed |
+| `npm run typecheck` | Passed |
+| `npm test` | Passed — 1 of 1 test |
+| `npm run lint` | Passed |
+| `npm run build` | Passed |
+| BodyParts3D archive integrity (`unzip -t`) | Passed |
 
-Ces contrôles prouvent l'intégrité technique du dossier et l'absence de régression détectée. Ils ne
-valident ni l'anatomie ni les budgets de performance proposés.
+These checks established the technical integrity of the dossier and detected no regressions. Anatomical validation and approval of the proposed performance budgets remained separate tasks.
 
-## Documents du dossier
+## Supporting documents
 
 - `docs/architecture/ADR-0003-BODYPARTS3D-M1-PRIMARY-SOURCE.md`
 - `docs/licenses/ASSET_REGISTER.md`
@@ -73,4 +66,3 @@ valident ni l'anatomie ni les budgets de performance proposés.
 - `docs/governance/M1_AUTHORIZATION_STATUS.md`
 - `docs/qa/DEVICE_INVENTORY.csv`
 - `docs/validation/ANATOMICAL_REVIEWER_APPOINTMENT.md`
-

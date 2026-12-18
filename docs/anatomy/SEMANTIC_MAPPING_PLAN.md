@@ -1,14 +1,12 @@
-# Plan de mapping sémantique des meshes
+# Semantic mesh mapping plan
 
-## Objectif
+## Objective
 
-Découpler les identifiants techniques (`FJ2417`, noms de nodes GLB) des concepts anatomiques stables
-utilisés par le viewer, les contenus et les traductions.
+Separate technical identifiers (`FJ2417` and GLB node names) from the stable anatomical concepts used by the viewer, content and translations.
 
-## Identité canonique
+## Canonical identity
 
-Chaque concept reçoit un identifiant interne immuable de forme `anatomy:<fma-id>` lorsque FMA existe.
-Les IDs BodyParts3D et les nodes GLB sont des références de source, jamais des clés métier publiques.
+Where an FMA identifier exists, assign each concept an immutable internal ID of the form `anatomy:<fma-id>`. Use BodyParts3D IDs and GLB nodes only as source references. Public interfaces use the canonical ID.
 
 ```ts
 type ReviewStatus = "unreviewed" | "in_review" | "accepted" | "accepted_with_reservations" | "rejected";
@@ -23,34 +21,30 @@ type AnatomicalStructure = {
 };
 ```
 
-Les traductions `null` signifient « non validé/non disponible » et ne déclenchent jamais une traduction
-inventée. Le latin est une donnée de référence, pas une clé d'interface.
+A `null` translation means the label is unavailable or unverified. Never invent a translation. Latin provides reference terminology. Use stable IDs as interface keys.
 
-## Étapes
+## Procedure
 
-1. Importer les tables officielles `partof_parts_list_e.txt` et `partof_element_parts.txt` dans un
-   artefact généré versionné, avec empreintes des entrées.
-2. Construire la relation FMA → éléments FJ → nodes GLB.
-3. Détecter les nodes orphelins, les doublons et les éléments référencés mais absents.
-4. Ajouter les relations PART-OF/IS-A sans les déduire de la géométrie.
-5. Ajouter le latin, le français et l'allemand uniquement depuis des sources terminologiques déclarées.
-6. Lier chaque structure à un statut de revue indépendant.
-7. Générer un rapport de couverture et bloquer le build si un mapping accepté devient incohérent.
+1. Import the official `partof_parts_list_e.txt` and `partof_element_parts.txt` tables into a versioned generated artifact with input checksums.
+2. Build the mapping from FMA concepts to FJ elements to GLB nodes.
+3. Detect orphan nodes, duplicates and missing referenced elements.
+4. Import PART-OF and IS-A relations from the source tables. Geometry alone cannot establish these relations.
+5. Add Latin, French and German labels only from documented terminology sources.
+6. Assign each structure its own review status.
+7. Generate a coverage report and fail the build if an accepted mapping becomes inconsistent.
 
-## Règles de stabilité
+## Stability rules
 
-- L'ID interne ne change pas lors d'une optimisation ou d'un changement de LOD.
-- Plusieurs nodes/LOD peuvent correspondre au même concept.
-- Un node ne peut correspondre à plusieurs concepts sans justification de revue explicite.
-- Les regroupements composites (ex. `FMA7088`, cœur) référencent leurs éléments ; ils ne masquent pas
-  les sous-structures sélectionnables.
-- Toute correction anatomique crée une nouvelle version d'asset et conserve la traçabilité précédente.
+- The internal ID survives optimization and changes in level of detail (LOD).
+- Multiple nodes or LODs can represent the same concept.
+- Mapping a node to multiple concepts requires explicit justification in the review record.
+- Composite groups such as the heart (`FMA7088`) reference their elements and preserve access to selectable substructures.
+- Each anatomical correction creates a new asset version and retains the previous audit trail.
 
-## Critères d'acceptation du mapping M1
+## M1 mapping acceptance criteria
 
-- 100 % des nodes distribués ont un élément source ou un statut d'exception documenté.
-- 100 % des concepts exposés au clic ont ID interne, FMA, libellé anglais et statut de revue.
-- Zéro doublon d'ID interne et zéro référence vers un node absent.
-- Un test de sérialisation garantit la stabilité des IDs entre builds.
-- Le rapport distingue couverture technique et validation anatomique.
-
+- Every distributed node has a source element or a documented exception.
+- Every clickable concept has an internal ID, FMA ID, English label and review status.
+- All internal IDs are unique and all referenced nodes exist.
+- A serialization test checks ID stability across builds.
+- The report distinguishes technical coverage from anatomical validation.

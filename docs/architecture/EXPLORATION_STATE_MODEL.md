@@ -1,8 +1,8 @@
-# Modèle d'états cible de l'exploration
+# Proposed exploration state model
 
-Statut : **contrat préparatoire, PENDING APPROVAL**. Aucun état M1/M2/M3 n'est implémenté par ce document.
+**Status — Preliminary contract, PENDING APPROVAL.** This document specifies proposed M1, M2 and M3 states.
 
-## Machine d'états produit
+## Product state machine
 
 ```mermaid
 stateDiagram-v2
@@ -23,22 +23,22 @@ stateDiagram-v2
   ORGAN_RESTORING --> BODY_OVERVIEW
 ```
 
-## Séparation des responsabilités
+## Responsibilities
 
-| Module | Responsabilité | Interdiction |
+| Module | Responsibility | Outside its scope |
 | --- | --- | --- |
-| `asset-runtime` | résoudre, vérifier, charger et libérer les assets/LOD | décider de la vérité anatomique |
-| `anatomy-catalog` | identifiants stables, relations, statuts de revue | référencer directement des objets Three.js |
-| `layer-controller` | visibilité et opacité de groupes mappés | déduire des couches depuis les noms de meshes |
-| `camera-controller` | cadrage, snapshots et transitions interrompables | posséder la sélection |
-| `selection-controller` | picking → `StructureId` validé | exposer un nom de node technique à l'UI |
-| `extraction-controller` | transition corps ↔ inspection et restauration | modifier la géométrie source |
-| `annotation-runtime` | ancres 3D et placement écran | contenir les traductions scientifiques |
-| `physiology-runtime` | lire une animation déclarée et son statut | fabriquer une simulation depuis un OBJ statique |
-| `i18n` | interface FR/EN/DE et préférences | devenir la source terminologique canonique |
-| `learning` | parcours, étapes et quiz | approuver un contenu scientifique |
+| `asset-runtime` | Resolve, verify, load and release assets and LODs | Deciding anatomical accuracy |
+| `anatomy-catalog` | Stable identifiers, relations and review status | Direct references to Three.js objects |
+| `layer-controller` | Visibility and opacity of mapped groups | Inferring layers from mesh names |
+| `camera-controller` | Framing, snapshots and interruptible transitions | Owning selection |
+| `selection-controller` | Map picking results to a validated `StructureId` | Exposing technical node names to the UI |
+| `extraction-controller` | Transition between body and inspection, then restore | Modifying source geometry |
+| `annotation-runtime` | 3D anchors and screen placement | Storing scientific translations |
+| `physiology-runtime` | Play a declared animation and expose its status | Generating a simulation from a static OBJ |
+| `i18n` | French, English and German interface and preferences | Defining canonical terminology |
+| `learning` | Guided paths, steps and quizzes | Approving scientific content |
 
-## Identité multi-représentation
+## Identity across representations
 
 ```ts
 type AssetRole = "body_context" | "organ_inspection" | "physiology";
@@ -53,17 +53,12 @@ type AnatomicalRepresentation = {
 };
 ```
 
-Un même `StructureId` peut avoir trois représentations, mais une représentation n'est jamais substituée
-silencieusement à une autre. La transition vérifie l'identité, les axes, les unités, la pose d'ancrage,
-la licence, le mapping et le statut de revue avant activation.
+One `StructureId` can have three representations. Switching requires explicit checks of identity, axes, units, anchor pose, license, mapping and review status before activation. Never silently substitute one representation for another.
 
-## Invariants de transition
+## Transition invariants
 
-- Toute transition possède un `transitionId`, un `AbortSignal` et un état de retour sûr.
-- `ORGAN_DETACHING` conserve un snapshot de caméra, couches, sélection et transform d'origine.
-- Une erreur de chargement de l'asset détaillé restaure le contexte corporel ; aucun proxy géométrique
-  n'est présenté comme résultat final.
-- `PHYSIOLOGY_SIMULATION` exige un asset déclaré déformable et une notice distinguant illustration,
-  modèle pédagogique et simulation quantitative.
-- Les ressources GPU de la représentation précédente ne sont libérées qu'après un frame réussi de la
-  représentation suivante ou après restauration.
+- Each transition has a `transitionId`, an `AbortSignal` and a safe return state.
+- `ORGAN_DETACHING` saves a snapshot of the camera, layers, selection and original transform.
+- If the detailed asset fails to load, restore the body context. Never present a geometric proxy as the final result.
+- `PHYSIOLOGY_SIMULATION` requires an asset declared deformable and a notice distinguishing an illustration, an educational model and a quantitative simulation.
+- Release GPU resources from the previous representation only after the next representation renders a successful frame or the original state is restored.

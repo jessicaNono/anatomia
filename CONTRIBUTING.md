@@ -1,18 +1,18 @@
-# Contribuer à Anatomia
+# Contributing to Anatomia
 
-Issues et pull requests en français ou en anglais sont bienvenues. Pour reproduire une expérience, commencez par le [protocole de référence](docs/research/BRAIN_SIMULATION.md#expérience-de-référence-en-ligne-de-commande).
+We welcome issues and pull requests in English and French. To reproduce an experiment, start with the [reference protocol](docs/research/BRAIN_SIMULATION.md#run-the-reference-experiment-from-the-command-line).
 
-## Choisir une contribution
+## Choose a contribution
 
-- **Anatomie** — préciser le corps, l’identifiant FMA, FJ ou UBERON, la version, le problème et une référence consultable. Indiquer les limites des sources et les éventuelles ambiguïtés de traduction.
-- **Modélisation** — fournir une hypothèse, un protocole JSON, un témoin et un critère d’évaluation. Distinguer une observation numérique d’une interprétation biologique.
-- **Logiciel** — décrire le parcours, le résultat attendu et le résultat observé. Pour le rendu, inclure navigateur, système, dimensions et capture anonymisée.
+- **Anatomy** — Identify the reference body, FMA, FJ or UBERON identifier, version, issue and a source reviewers can consult. Describe limitations in the source and any translation ambiguities.
+- **Modeling** — Provide a hypothesis, JSON protocol, control and evaluation criterion. Distinguish numerical observations from biological interpretations.
+- **Software** — Describe the steps, expected behavior and actual result. For rendering issues, include browser, operating system, viewport dimensions and an anonymized screenshot.
 
-## Proposer une modification
+## Submit a change
 
-1. Créez un fork et une branche ciblée. Utilisez la version de Node indiquée dans `.nvmrc` et lancez `npm ci`.
-2. Gardez les résultats locaux dans `results/`. Ajoutez un test de régression si nécessaire. Pour un nouvel asset, joignez licence, attribution, origine, version, SHA-256, procédure de conversion et contrôle d’alignement. [Pipeline](docs/assets/PIPELINE.md).
-3. Exécutez `npm run verify` puis ouvrez une pull request vers `main`. Notez les mesures réellement effectuées et les points encore incertains. Un conflit d’intérêts pertinent pour l’étude doit être signalé.
-4. Publiez uniquement des données que vous avez le droit de diffuser. Écartez les dossiers patients, identifiants, fichiers de configuration privés et résultats confidentiels. Pour une faille, suivez la [procédure privée](SECURITY.md).
+1. Fork the repository and create a focused branch. Use the Node version in `.nvmrc` and run `npm ci`.
+2. Keep local results in `results/`. Add a regression test when needed. For new assets, include the license, attribution, source, version, SHA-256 checksum, conversion procedure and alignment check. [Asset pipeline](docs/assets/PIPELINE.md).
+3. Run `npm run verify` and open a pull request against `main`. Report the measurements you took and any remaining uncertainty. Disclose conflicts of interest relevant to the study.
+4. Share only data you have the right to distribute. Exclude patient records, personal identifiers, private configuration files and confidential results. Report vulnerabilities through the [private reporting process](SECURITY.md).
 
-Vous conservez les droits sur vos contributions. En les proposant, vous confirmez avoir le droit de les partager sous la licence applicable, AGPL-3.0-only pour le code original, ou la licence documentée pour une ressource tierce. Les modifications du dépôt officiel suivent la [gouvernance du projet](GOVERNANCE.md).
+You retain the rights to your contributions. By submitting them, you confirm that you may share them under the applicable license. Original code uses AGPL-3.0-only. Third-party resources use their documented licenses. Changes to the official repository follow the [project governance policy](GOVERNANCE.md).

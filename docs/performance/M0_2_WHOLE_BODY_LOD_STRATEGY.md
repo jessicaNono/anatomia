@@ -1,51 +1,43 @@
-# M0.2 — Stratégie LOD et performance du corps complet
+# M0.2 — Whole-body LOD and performance strategy
 
-Statut : **proposition à mesurer, budgets non approuvés**
+**Status — Proposed for measurement. Budget approval pending.**
 
-## Principe
+## Principle
 
-La source BodyParts3D disponible est déjà annoncée comme réduite à 99 %. Elle devient le niveau source
-de référence, pas un « LOD haute définition ». Les niveaux supplémentaires doivent être dérivés par
-élément ou groupes cohérents, avec contrôle de silhouette, limites anatomiques et mapping stable.
+The available BodyParts3D source already has a reported 99% reduction. Use it as the reference source level. Derive additional levels per element or coherent group and check outlines, anatomical boundaries and mapping stability.
 
-| Niveau | Usage prévu | Contenu | Chargement |
+| Level | Intended use | Content | Loading |
 | --- | --- | --- | --- |
-| LOD2 contexte | mobile initial / corps lointain | silhouette et grands systèmes validés | prioritaire |
-| LOD1 navigation | corps entier nominal | structures sélectionnables autorisées | progressif |
-| LOD0 source | inspection QA et éléments proches compatibles | géométrie 99 % fournisseur, non embellie | à la demande |
-| Asset organe | inspection dédiée | cœur M0 ou autre dérivé versionné | à la demande, séparé |
+| LOD2 context | Initial mobile view or distant body | Outline and validated major systems | Priority |
+| LOD1 navigation | Standard whole-body view | Authorized selectable structures | Progressive |
+| LOD0 source | QA inspection and suitable close-ups | Provider's 99% geometry as supplied | On demand |
+| Organ asset | Dedicated inspection | M0 heart or another versioned derivative | Separate, on demand |
 
-Les numéros désignent ici la proximité fonctionnelle, pas une promesse de détail absolu.
+The numbers describe viewing distance and use. Absolute detail depends on the source.
 
-## Pipeline proposé
+## Proposed pipeline
 
-1. Inventaire géométrique source par `FJ…`.
-2. Regroupement de téléchargement par système et priorité visuelle, sans fusionner les identités.
-3. Génération déterministe des dérivés ; conservation des frontières et structures fines critiques.
-4. Compression glTF évaluée séparément : meshopt/Draco selon coût de décodage réel ; textures seulement
-   si une source autorisée en fournit ou si des matériaux non anatomiques sont explicitement déclarés.
-5. Manifest par bundle : SHA, concepts, nodes, triangles, bytes, bounds, outil/version et paramètres.
-6. Chargement progressif avec remplacement atomique, hystérésis et libération GPU référencée.
+1. Inventory source geometry by `FJ…`.
+2. Group downloads by system and visual priority while preserving individual identities.
+3. Generate derivatives deterministically, preserving boundaries and critical fine structures.
+4. Evaluate glTF compression separately. Choose meshopt or Draco based on measured decoding cost. Use textures only from authorized sources or explicitly declare illustrative materials.
+5. Record a manifest for each bundle with SHA, concepts, nodes, triangles, bytes, bounds, tool, version and parameters.
+6. Load progressively using atomic swaps, hysteresis and reference-counted GPU cleanup.
 
-## Garde-fous
+## Safeguards
 
-- Aucune décimation uniforme sur valves, vaisseaux fins, nerfs ou surfaces de contact sans revue.
-- Aucun LOD ne change la latéralité, ne fusionne deux concepts exposés ou ne crée un faux détail.
-- Le picking utilise le mapping canonique, pas l'index de triangle persistant.
-- Le remplacement ne doit ni faire disparaître un organe sélectionné ni provoquer de saut de pose.
-- La tolérance de déviation géométrique sera fixée par catégorie après inspection, pas inventée ici.
+- Review valves, fine vessels, nerves and contact surfaces before any uniform decimation.
+- Preserve laterality and distinct exposed concepts. Avoid introducing false detail at any LOD.
+- Resolve picks through canonical mappings. Triangle indices may change.
+- Keep selected organs visible and their poses stable during swaps.
+- Set geometric deviation tolerances per category after inspection.
 
-## Mesures obligatoires avant choix
+## Measurements required for selection
 
-Sur chaque profil QA approuvé et pour chaque LOD : octets transférés/décodés, temps fetch/parse/upload,
-premier frame utile, triangles, draw calls, FPS p5/médian, frame time p95, latence orbit/zoom, compteurs
-GPU et stabilité sur cycles de chargement/disposal. Le protocole `M1_BUDGETS.md` reste la référence.
+For every approved QA profile and LOD, measure transferred and decoded bytes, fetch, parse and upload times, first useful frame, triangles, draw calls, p5 and median FPS, p95 frame time, orbit and zoom latency, GPU counters and stability over load/dispose cycles. Follow `M1_BUDGETS.md`.
 
-Les seuils actuels (asset initial 10–12 Mo, 500–750 k triangles, 150–250 draw calls) restent
-**PENDING**. Ils servent à fabriquer des variantes d'essai, pas à déclarer une variante conforme.
+The proposed thresholds for the initial asset (10–12 MB, 500–750k triangles, 150–250 draw calls) remain **PENDING**. Use them to design test variants. Compliance requires approval.
 
-## Critère de sélection
+## Selection criterion
 
-Choisir le plus petit ensemble qui respecte simultanément la lisibilité anatomique signée et les
-budgets approuvés. Si aucun dérivé ne satisfait les deux, le problème reste bloqué : on ne sacrifie ni
-la vérité anatomique ni la stabilité du viewer pour fermer artificiellement M1.
+Choose the smallest set meeting both signed anatomical readability criteria and approved budgets. If every derivative falls short on either condition, keep the decision blocked to preserve anatomical accuracy and viewer stability.

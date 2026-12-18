@@ -1,19 +1,14 @@
-# Inventaire des appareils QA
+# QA device inventory
 
-Le CSV adjacent est la source structurée. Il ne contient actuellement aucun appareil confirmé ; sa
-ligne modèle `PENDING` ne compte pas comme disponibilité.
+The adjacent CSV is the structured source of record. It contains zero confirmed devices. Its `PENDING` template row is a placeholder.
 
-## Règles
+## Rules
 
-- `inventory_id` est stable et ne contient aucune donnée personnelle.
-- `status=VERIFIED` exige inspection réelle et champs matériel, OS, navigateur, GPU/WebGL, propriétaire
-  fonctionnel et date de vérification.
-- Une version majeure OS/navigateur impose une nouvelle vérification.
-- Les capacités WebGL sont relevées depuis le navigateur, sans supposition liée au modèle.
-- Les appareils cloud sont identifiés dans `location` et `notes`.
-- Numéros de série et identifiants publicitaires sont interdits.
+- Use a stable `inventory_id` free of personal information.
+- `status=VERIFIED` requires physical inspection and records for hardware, OS, browser, GPU/WebGL, responsible role and verification date.
+- Recheck the device after a major OS or browser upgrade.
+- Measure WebGL capabilities in the browser. Device model alone is insufficient.
+- Identify cloud devices in `location` and `notes`.
+- Exclude serial numbers and advertising identifiers.
 
-Un profil de performance devient mesurable seulement lorsqu'un appareil `VERIFIED` lui est associé.
-Produit/QA approuvent ensuite la matrice de support ; cette approbation est distincte de la vérification
-technique de l'appareil.
-
+A performance profile becomes measurable when linked to a `VERIFIED` device. Product and QA then approve the support matrix separately from the technical device check.

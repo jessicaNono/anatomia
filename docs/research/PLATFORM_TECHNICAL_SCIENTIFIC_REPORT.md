@@ -1,128 +1,128 @@
-# Human Anatomy 3D · Rapport technique et scientifique
+# Human Anatomy 3D · Technical and scientific report
 
-30 novembre 2026 · État de la plateforme locale et proposition de couplage GPT
+November 30, 2026 · Local platform assessment and proposed GPT integration
 
-## Ce que la plateforme permet aujourd’hui
+## Platform capabilities at the time of review
 
-Anatomia réunit un **atlas 3D de référence** et un **laboratoire de simulation**. L’atlas sert à localiser, isoler et inspecter des structures. Le laboratoire calcule la réponse de deux populations neuronales théoriques à une stimulation. Un GPT pourrait compléter ces deux outils en traduisant une question en recherche anatomique ou en protocole de calcul, puis en expliquant les résultats avec leurs sources.
+Anatomia combines a **reference 3D atlas** and a **simulation laboratory**. The atlas lets users locate, isolate and inspect structures. The lab computes how two theoretical neural populations respond to stimulation. A GPT could translate a question into an anatomical search or a simulation protocol, then explain the results with references.
 
-Le premier usage que je recommande est un **assistant de neuroanatomie et de simulation sourcé** pour l’enseignement et la recherche exploratoire. La plateforme possède déjà les identifiants anatomiques, les scènes, le solveur et les exports nécessaires à un pilote vérifiable. L’aide à une décision pour un patient constitue un projet clinique distinct, à définir avec un établissement, des responsables médicaux et des critères de validation propres à l’usage.
+The recommended first use case is a **neuroanatomy and simulation assistant that cites its sources** for teaching and exploratory research. The platform already provides the anatomical identifiers, scenes, solver and exports needed for a verifiable pilot. Individual patient decision support would require a separate clinical project with an institutional partner, medical leads and validation criteria specific to the intended use.
 
-## 1. L’atlas et le moteur 3D
+## 1. Atlas and 3D engine
 
-| Écran | Fonctionnement actuel | Portée des données |
+| View | Functionality at the time of review | Data coverage |
 |---|---|---|
-| Atlas corporel `/` | Rotation, zoom, sélection sur le corps ou dans la liste, transparence, isolement, détachement, restauration et annotation qui suit la caméra | Enveloppe externe, cœur, encéphale, estomac, reins et vessie. Le GLB de base contient 88 maillages. Le cerveau en ajoute 59 dans le même repère. |
-| Inspection des organes | Fiches, vue détaillée, sélection de pièces et retour au corps. Le cœur possède aussi un parcours guidé et un quiz. | Le cœur détaillé réutilise 83 maillages. Les vues de l’estomac, des reins et de la vessie réutilisent un fichier de 20 maillages, dont des structures voisines. |
-| Laboratoire `/cerveau` | Rotation, isolement, sélection de structures internes, annotation, réglage de la stimulation et comparaison avec un témoin | L’atlas cérébral propose 19 concepts FMA et 59 maillages sélectionnables. Le solveur fournit ses propres données, indépendamment de la pièce choisie en 3D. |
+| Body atlas `/` | Rotate, zoom, select on the body or in the list, adjust transparency, isolate, detach, restore and follow a camera-aware annotation | Outer envelope, heart, brain, stomach, kidneys and bladder. The base GLB contains 88 meshes. The brain adds 59 in the same coordinate frame. |
+| Organ inspection | Information panels, detailed views, part selection and return to the body. The heart also has a guided tour and quiz. | The detailed heart reuses 83 meshes. Stomach, kidney and bladder views share a 20-mesh file that includes neighboring structures. |
+| Laboratory `/cerveau` | Rotate, isolate, select internal structures, display annotations, adjust stimulation and compare with a control | The brain atlas offers 19 FMA concepts and 59 selectable meshes. The solver produces its own data independently of the selected 3D part. |
 
-Un identifiant **FMA** désigne un concept anatomique. Un identifiant **FJ** désigne un élément de géométrie de BodyParts3D. Par exemple, le concept de l’encéphale `FMA50801` regroupe 59 FJ. Un même FJ peut appartenir à plusieurs regroupements de la table source. Un lien utilisable par un GPT doit donc associer le concept aux pièces concernées, à la version de l’asset et à la source du libellé. Cette distinction permet de garder un lien anatomique stable quand un fichier 3D change. [Terminologie neuroanatomique FIPAT](https://ifaa.unifr.ch/Public/TNAEntryPage/auto/part/FR/TAH5257%20P2%20FR.htm) · [Manifeste cérébral](../../public/assets/anatomy/bodyparts3d-brain.manifest.json).
+An **FMA** identifier denotes an anatomical concept. An **FJ** identifier denotes a BodyParts3D geometry element. For example, the brain concept `FMA50801` groups 59 FJ elements. A single FJ element may belong to several groups in the source table. A mapping usable by a GPT must therefore link the concept to the relevant parts, asset version and label source. This distinction keeps the anatomical link stable when a 3D file changes. [FIPAT neuroanatomical terminology](https://ifaa.unifr.ch/Public/TNAEntryPage/auto/part/FR/TAH5257%20P2%20FR.htm) · [Brain manifest](../../public/assets/anatomy/bodyparts3d-brain.manifest.json).
 
-La géométrie provient de **BodyParts3D 4.0 PART-OF**, un atlas de référence d’adulte masculin. L’application assemble un sous-ensemble de ces données. La couverture des autres systèmes et des variantes anatomiques reste à étudier. Les manifestes conservent les sources, les associations d’identifiants et les empreintes des fichiers. Les conversions, matériaux et couleurs de présentation sont documentés. Le fournisseur publie les données sous **CC BY 4.0** avec attribution. [Description BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html) · [Licence de la source](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) · [Notice sur les mentions anciennes dans les fichiers](https://dbarchive.biosciencedbc.jp/update_histories/180) · [Attribution et dérivés du projet](../../public/assets/anatomy/LICENSE.md).
+The geometry comes from **BodyParts3D 4.0 PART-OF**, an adult male reference atlas. The application assembles a subset of these data. Coverage of other systems and anatomical variants requires further study. Manifests preserve sources, identifier mappings and file checksums. The project documents conversion, materials and display colors. The provider publishes the data under **CC BY 4.0** with attribution. [BodyParts3D description](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html) · [Source license](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) · [Notice about legacy file statements](https://dbarchive.biosciencedbc.jp/update_histories/180) · [Project attribution and derivatives](../../public/assets/anatomy/LICENSE.md).
 
-### Organisation technique
+### Technical architecture
 
-| Couche | Rôle et mise en œuvre |
+| Layer | Role and implementation |
 |---|---|
-| Application | Next.js 16.4.6, React 19.3.1, TypeScript 5.9.3 et Node 22. L’interface de l’atlas et une partie des fiches sont disponibles en français, anglais et allemand. Le parcours cœur et le quiz restent en français. |
-| Rendu WebGL | Three.js, React Three Fiber et Drei chargent les GLB. Les limites de caméra suivent les dimensions de l’organe. Les annotations projettent un point du maillage dans l’espace écran. |
-| Données anatomiques | Des fichiers GLB et JSON locaux alimentent la scène. Les scripts épinglent les archives source et permettent de contrôler la conversion. |
-| Calcul scientifique | `simulation.ts` accepte un protocole, vérifie ses paramètres et calcule les séries dans le navigateur. Le code de calcul peut aussi être exécuté sous Node. |
-| Interface de données | L’état de sélection reste dans l’application. Les exports CSV et JSON enregistrent des calculs locaux. Une API GPT et un service de stockage patient relèvent du développement proposé. |
+| Application | Next.js 16.4.6, React 19.3.1, TypeScript 5.9.3 and Node 22. The atlas interface and some information panels are available in French, English and German. The heart tour and quiz are in French. |
+| WebGL rendering | Three.js, React Three Fiber and Drei load the GLBs. Camera limits follow organ dimensions. Annotations project a mesh point into screen space. |
+| Anatomical data | Local GLB and JSON files supply the scene. Scripts pin source archives and check conversions. |
+| Scientific computing | `simulation.ts` accepts a protocol, validates parameters and computes time series in the browser. The same code can run under Node. |
+| Data interface | Selection state stays in the application. CSV and JSON exports record local calculations. A GPT API and patient data storage service were proposals at this milestone. |
 
-Les éléments du corps et de l’encéphale représentent **28,94 Mo de fichiers GLB bruts** sur la route corporelle. Ce poids décrit la somme des fichiers. Le temps réseau et la mémoire du rendu dépendent du cache, du navigateur et du matériel. Le chargement cérébral est indépendant. En cas d’échec, l’enveloppe et les autres organes restent utilisables. Les mesures sur appareils physiques et les budgets de rendu restent à établir. [Architecture et code de l’atlas](../../src/features/technical-demo/BodyScene.tsx) · [Protocole de mesure proposé](../performance/M1_BUDGETS.md).
+Body and brain assets on the body route total **28.94 MB of raw GLB files**. This figure is the sum of file sizes. Network time and rendering memory vary with cache, browser and hardware. The brain loads independently. If it fails, the envelope and other organs remain usable. Physical device measurements and rendering budgets remain to be established. [Atlas architecture and code](../../src/features/technical-demo/BodyScene.tsx) · [Proposed measurement protocol](../performance/M1_BUDGETS.md).
 
-## 2. La simulation et le niveau de preuve
+## 2. Simulation and strength of evidence
 
-### Ce que calcule le laboratoire cérébral
+### What the brain lab computes
 
-Le modèle de **Wilson–Cowan** décrit les interactions entre une population excitatrice (E) et une population inhibitrice (I) par deux équations différentielles couplées. Les entrées (P(t)) et (Q(t)) représentent les impulsions et les entrées de fond du protocole. Les activités et amplitudes sont sans unité. Le temps est exprimé en millisecondes. Les poids, pentes et seuils du préréglage s’appuient sur le modèle publié. Les constantes de temps et les stimuli du laboratoire définissent des exemples de calcul. [Wilson et Cowan, *Biophysical Journal*, 1972](https://pmc.ncbi.nlm.nih.gov/articles/PMC1484078/) · [Équations et paramètres de la plateforme](BRAIN_SIMULATION.md).
+The **Wilson–Cowan model** describes interactions between an excitatory population (E) and an inhibitory population (I) through two coupled differential equations. Inputs P(t) and Q(t) represent the pulses and background inputs defined by the protocol. Activity and amplitudes are dimensionless. Time is in milliseconds. Preset weights, slopes and thresholds draw on the published model. The lab's time constants and stimuli define illustrative examples. [Wilson and Cowan, *Biophysical Journal*, 1972](https://pmc.ncbi.nlm.nih.gov/articles/PMC1484078/) · [Platform equations and parameters](BRAIN_SIMULATION.md).
 
-Pour chaque essai, le solveur **RK4** calcule l’évolution des deux populations sur toute la fenêtre temporelle. Le témoin conserve les mêmes conditions initiales, poids et entrées de fond, avec l’amplitude des impulsions à zéro. Un second calcul au demi-pas donne un écart numérique maximal sur les mêmes instants. Le JSON versionne le protocole et le CSV conserve les séries complètes. Un petit écart à demi-pas renseigne sur ce calcul. La concordance avec une mesure biologique exigerait un protocole de validation distinct. [Code du solveur](../../src/features/brain-lab/simulation.ts) · [Tests numériques](../../src/features/brain-lab/simulation.test.ts).
+For each trial, the **RK4** solver computes the evolution of both populations over the full time window. The control keeps the same initial conditions, weights and background inputs with pulse amplitudes set to zero. A second run at half the time step gives a maximum numerical difference at matching times. JSON records the versioned protocol and CSV preserves the complete time series. A small half-step difference informs the numerical assessment of this run. Agreement with biological measurements would require a separate validation protocol. [Solver code](../../src/features/brain-lab/simulation.ts) · [Numerical tests](../../src/features/brain-lab/simulation.test.ts).
 
-Les résultats suivants ont été recalculés pour ce rapport sous Node 22 avec les préréglages du dépôt. Chaque essai contient 2 001 instants sur 1 000 ms, par pas de 0,5 ms. Le témoin est nul pour ces trois exemples.
+The results below were recomputed for this report under Node 22 using the repository presets. Each trial contains 2,001 time points over 1,000 ms at 0.5 ms intervals. The control stays at zero in all three examples.
 
-| Protocole | Pic de E | Pic de I | E à 1 000 ms | Lecture du résultat |
+| Protocol | Peak E | Peak I | E at 1,000 ms | Interpretation |
 |---|---:|---:|---:|---|
-| Impulsion unique sur E | 0,47259 | 0,24848 | 0,43975 | Activité élevée qui persiste sur la fenêtre calculée après la fin de l’impulsion |
-| Trois impulsions plus faibles sur E | 0,05392 | 0,01053 | ≈ 0 | Pics transitoires avec retour vers l’état initial |
-| Impulsion sur E et I | 0,03917 | 0,05064 | ≈ 0 | Le pic de I dépasse celui de E avec ces paramètres |
+| Single pulse to E | 0.47259 | 0.24848 | 0.43975 | Activity remains elevated after the pulse through the end of the computed window |
+| Three weaker pulses to E | 0.05392 | 0.01053 | ≈ 0 | Transient peaks followed by a return toward the initial state |
+| Pulse to E and I | 0.03917 | 0.05064 | ≈ 0 | Peak I exceeds peak E with these parameters |
 
-Les préréglages changent plusieurs paramètres à la fois. Pour isoler l’effet de l’amplitude, partir du préréglage **Impulsion sur E**, puis calculer deux essais avec une amplitude de **0,35** et de **0,40**. Le début à 160 ms, la largeur de 110 ms et tous les autres paramètres sont identiques. Dans les calculs effectués pour ce rapport, E revient près de zéro à 1 000 ms avec une amplitude de 0,35 et vaut 0,43975 avec une amplitude de 0,40. Le résultat de fin d’essai reste identique à la précision affichée avec un pas de 0,25 ms. Cette observation pose une question de recherche sur le changement de régime dans le modèle.
+The presets change several parameters at once. To isolate amplitude, start with **Pulse to E** and run two trials with amplitudes of **0.35** and **0.40**. Keep the 160 ms onset, 110 ms width and all other parameters identical. In the calculations for this report, E returned close to zero at 1,000 ms with amplitude 0.35 and reached 0.43975 with amplitude 0.40. A 0.25 ms step produced the same final values at the displayed precision. This observation raises a research question about transitions between dynamical regimes in the model.
 
-Les courbes sont des sorties de modèle. Leur relation avec une région précise, un EEG, une pathologie ou une réponse thérapeutique reste à établir par des données et des hypothèses explicites. [Procédure de reproduction du calcul](BRAIN_SIMULATION.md#reproduire-un-calcul).
+The traces are model outputs. Relating them to a particular region, EEG, disease or therapeutic response would require data and explicit hypotheses. [How to reproduce a calculation](BRAIN_SIMULATION.md#reproduce-a-calculation).
 
-### Ce que montre le cœur
+### What the heart view shows
 
-La lecture cardiaque anime l’échelle de l’ensemble du cœur. Le flux visible est une illustration graphique. Ces éléments servent à expliquer une idée de mouvement. Une étude quantitative du cycle cardiaque demanderait un modèle de déformation, des conditions d’entrée physiques et des mesures indépendantes pour comparer le mouvement des parois, les volumes, les pressions ou le débit selon la question posée. [Animation du cœur](../../src/features/technical-demo/HeartScene.tsx) · [Cadre d’évaluation de la crédibilité des simulations, FDA](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/assessing-credibility-computational-modeling-and-simulation-medical-device-submissions).
+Cardiac playback animates the scale of the whole heart. The visible flow is a graphical illustration of movement. A quantitative cardiac cycle study would require a deformation model, physical inputs and independent measurements to compare wall motion, volumes, pressures or flow, depending on the research question. [Heart animation](../../src/features/technical-demo/HeartScene.tsx) · [FDA framework for assessing simulation credibility](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/assessing-credibility-computational-modeling-and-simulation-medical-device-submissions).
 
-## 3. Intégrer un GPT
+## 3. Proposed GPT integration
 
-### Intégration dans Anatomia
+### Integration in Anatomia
 
-Une petite route serveur Next.js, par exemple `POST /api/atlas-assistant`, pourrait appeler la **Responses API** d’OpenAI. Elle transmettrait la question, la langue et l’identifiant sélectionné. La clé resterait dans une variable d’environnement sur le serveur. Le modèle disposerait d’un ensemble limité de fonctions avec paramètres structurés. Le serveur exécuterait chaque fonction après validation et l’application afficherait les résultats, les sources et les actions disponibles. Le navigateur conserverait l’exécution du solveur existant. [Démarrage de l’API OpenAI](https://developers.openai.com/api/docs/quickstart) · [Appels de fonctions et schémas stricts](https://developers.openai.com/api/docs/guides/function-calling#strict-mode).
+A small Next.js server route such as `POST /api/atlas-assistant` could call the OpenAI **Responses API**. It would send the question, language and selected identifier. The key would stay in a server-side environment variable. The model would have access to a limited set of functions with structured parameters. The server would validate and execute each call. The application would display results, sources and available actions. The existing solver would continue to run in the browser. [OpenAI API quickstart](https://developers.openai.com/api/docs/quickstart) · [Function calling and strict schemas](https://developers.openai.com/api/docs/guides/function-calling#strict-mode).
 
 ```mermaid
 flowchart LR
-  U["Question et sélection dans Anatomia"] --> S["Route serveur"]
+  U["Question and selection in Anatomia"] --> S["Server route"]
   S <--> G["GPT via Responses API"]
-  S <--> R["Catalogue FMA et sources relues"]
-  S --> V["Réponse sourcée et actions proposées"]
-  V --> A["Sélection dans l’atlas 3D"]
-  V --> P["Protocole à vérifier"]
-  P --> C["Solveur Wilson–Cowan dans le navigateur"]
-  C --> X["Graphique et exports"]
+  S <--> R["FMA catalog and reviewed sources"]
+  S --> V["Answer with sources and proposed actions"]
+  V --> A["Selection in the 3D atlas"]
+  V --> P["Protocol for review"]
+  P --> C["Wilson–Cowan solver in the browser"]
+  C --> X["Chart and exports"]
 ```
 
-| Fonction proposée | Réponse attendue | Contrôle d’application |
+| Proposed function | Expected response | Application check |
 |---|---|---|
-| `find_structures` | Concepts autorisés et noms FR, EN, DE pour une question | Recherche dans le catalogue versionné et traitement des noms ambigus |
-| `get_structure` | Fiche, identifiant FMA, maillages associés, provenance et statut de revue | Correspondance exacte dans un manifeste. L’utilisateur peut ouvrir la structure depuis la fiche. |
-| `search_reviewed_references` | Extraits associés à une référence, une version et une section | Les références rendues proviennent du corpus autorisé. Chaque citation doit soutenir la phrase à laquelle elle est associée. |
-| `prepare_protocol` | Proposition de paramètres à partir d’un préréglage et d’une demande | `validateProtocol` vérifie types, plages et cohérence temporelle. L’utilisateur examine les hypothèses puis lance le solveur. |
+| `find_structures` | Allowed concepts and French, English and German names for a query | Search the versioned catalog and handle ambiguous names. |
+| `get_structure` | Information panel, FMA ID, associated meshes, provenance and review status | Require an exact manifest match. The user can open the structure from the panel. |
+| `search_reviewed_references` | Excerpts linked to a reference, version and section | Retrieve sources from the authorized corpus. Each citation must support the associated statement. |
+| `prepare_protocol` | Proposed parameters based on a preset and request | `validateProtocol` checks types, ranges and timing. The user reviews assumptions and starts the solver. |
 
-Un premier parcours serait « Montre-moi l’hippocampe gauche et aide-moi à comparer deux amplitudes ». La réponse proposerait d’ouvrir `FMA72714` et de préparer deux protocoles différant par la seule amplitude. L’interface expliquerait que la sélection localise l’hippocampe dans l’atlas et que le calcul explore deux populations génériques. Les nombres du compte rendu proviendraient des sorties du solveur. Les noms de fonctions et le parcours ci-dessus décrivent l’interface proposée.
+An initial user request might be “Show me the left hippocampus and help me compare two amplitudes.” The assistant would offer to open `FMA72714` and prepare two protocols differing only in amplitude. The interface would explain that the selection locates the hippocampus in the atlas while the simulation explores two generic populations. Reported numbers would come from solver outputs. These function names and the example workflow describe a proposed interface.
 
-Le mode strict aide à obtenir des arguments conformes au schéma. L’application doit encore contrôler les identifiants, les permissions et les plages numériques. Le serveur recherche les passages dans les sources relues avant de les transmettre au GPT, qui peut ainsi les citer dans sa réponse. Pour reconstituer une expérience, on peut conserver la version du modèle GPT, les versions du catalogue et du solveur, le protocole JSON et les identifiants des références. Le coût et la latence par tâche permettent d’évaluer la faisabilité du pilote. Pour approfondir l’implémentation, le plugin OpenAI Developers donne accès aux guides d’API. [Documentation des appels de fonctions](https://developers.openai.com/api/docs/guides/function-calling).
+Strict mode helps generate arguments that match the schema. The application still needs to check identifiers, permissions and numerical ranges. The server would retrieve passages from reviewed sources before passing them to the GPT for citation. To reconstruct an experiment, retain the GPT model version, catalog and solver versions, protocol JSON and reference identifiers. Cost and latency per task can help assess pilot feasibility. The OpenAI Developers plugin provides access to API implementation guides. [Function calling documentation](https://developers.openai.com/api/docs/guides/function-calling).
 
-### GPT personnalisé dans ChatGPT
+### Custom GPT in ChatGPT
 
-Un **GPT personnalisé** constitue une autre surface pour tester le même catalogue. Ses Actions peuvent appeler une API décrite par un schéma OpenAPI avec une authentification configurée. Cette voie exige un service joignable par ChatGPT. L’intégration directe à Anatomia convient mieux au guidage dans la scène et à la simulation locale, car elle dispose de l’état du visualiseur. Le GPT personnalisé convient à un pilote de consultation du catalogue depuis ChatGPT. [Configuration des Actions de GPT](https://help.openai.com/en/articles/9442513-configuring-actions-in-gpts).
+A **custom GPT** offers another way to test the same catalog. Its Actions can call an API described by an OpenAPI schema with configured authentication. This approach requires a service reachable from ChatGPT. Direct integration with Anatomia has access to viewer state, making it better suited to scene guidance and local simulation. A custom GPT suits a pilot for querying the catalog from ChatGPT. [Configuring GPT Actions](https://help.openai.com/en/articles/9442513-configuring-actions-in-gpts).
 
-### Données de santé et décision clinique
+### Health data and clinical decisions
 
-Pour le pilote, les données se limiteraient à l’anatomie publique, aux protocoles simulés et aux questions génériques de formation. Le serveur filtrerait les entrées, limiterait les fonctions disponibles et enregistrerait des métriques techniques sans contenu médical identifiable. Une demande de diagnostic ou de traitement individuel serait orientée vers un professionnel qualifié. Les règles OpenAI exigent une participation professionnelle appropriée pour offrir du conseil personnalisé qui requiert une licence. [Règles d’utilisation OpenAI](https://openai.com/policies/usage-policies/).
+The pilot would limit inputs to public anatomy data, simulated protocols and generic training questions. The server would filter inputs, restrict available functions and record technical metrics free of identifiable medical content. Requests for individual diagnosis or treatment would be directed to a qualified professional. OpenAI policies require appropriate professional involvement for tailored advice that requires a license. [OpenAI usage policies](https://openai.com/policies/usage-policies/).
 
-Le paramètre `store: false` permet de demander une exécution sans conservation de la réponse comme état applicatif. Les journaux de surveillance relèvent de contrôles distincts et sont normalement conservés jusqu’à 30 jours, sous réserve des exceptions décrites par le fournisseur. Les options de rétention et les fonctions éligibles dépendent du projet, de sa configuration et des accords applicables. [Contrôles de données de l’API](https://developers.openai.com/api/docs/guides/your-data#data-controls-for-the-openai-api).
+The `store: false` option requests execution without retaining the response as application state. Monitoring logs follow separate controls and are normally retained for up to 30 days, subject to the provider's documented exceptions. Retention options and eligible features depend on the project, configuration and applicable agreements. [API data controls](https://developers.openai.com/api/docs/guides/your-data#data-controls-for-the-openai-api).
 
-Pour un usage dans l’Union européenne avec des données de santé, l’établissement devrait documenter la base légale, la condition de traitement des données sensibles, les accès, la rétention et les sous-traitants. Une analyse d’impact est requise lorsqu’un traitement est susceptible d’engendrer un risque élevé. Si la finalité revendiquée évolue vers une aide au diagnostic ou au traitement, il faut faire évaluer la qualification du logiciel et les règles de classification applicables, notamment la règle 11 du MDR. [RGPD, articles 6, 9 et 35](https://eur-lex.europa.eu/eli/reg/2016/679/) · [Guide MDCG sur les logiciels de dispositifs médicaux](https://health.ec.europa.eu/system/files/2025-06/mdcg_2019_11_en.pdf).
+For use with health data in the European Union, the institution would need to document the legal basis, conditions for processing sensitive data, access, retention and processors. Processing likely to pose a high risk requires an impact assessment. If the intended purpose shifts toward diagnostic or treatment support, the software's qualification and applicable classification rules require assessment, including MDR Rule 11. [GDPR, Articles 6, 9 and 35](https://eur-lex.europa.eu/eli/reg/2016/679/) · [MDCG guidance on medical device software](https://health.ec.europa.eu/system/files/2025-06/mdcg_2019_11_en.pdf).
 
-## 4. Voies de recherche
+## 4. Research directions
 
-| Voie | Première question testable | Preuves à recueillir |
+| Direction | First testable question | Evidence to collect |
 |---|---|---|
-| **Neuroanatomie assistée par GPT** | Une réponse sourcée liée à une scène améliore-t-elle la localisation et la compréhension par rapport à l’atlas seul ? | Exercice comparatif FR, EN et DE. Exactitude des identifiants, réussite et durée des tâches, erreurs de côté et qualité des citations. |
-| **Laboratoire de dynamique neuronale** | Dans quelles plages de paramètres la réponse du modèle reste-t-elle transitoire, persistante ou oscillante ? | Balayage de paramètres et de conditions initiales. Réplication avec un second solveur. Estimation de la sensibilité et des régimes robustes. |
-| **Réseau cérébral multirégional** | Des connexions explicites entre régions améliorent-elles la correspondance entre un modèle et des signaux de référence ? | Atlas fonctionnel, matrice de connectivité et repère commun avec les maillages. Validation sur des signaux distincts des données d’ajustement, avec incertitude sur le recalage. |
-| **Physiologie cardiovasculaire** | Un modèle simplifié reproduit-il une relation pression-débit observée sous des conditions de référence ? | Grandeurs dimensionnées, paramètres et conditions aux limites, comparaison à des références indépendantes. Décision séparée sur la déformation des tissus. |
-| **Aide documentaire clinique supervisée** | Des extraits de recommandations versionnées aident-ils un professionnel à retrouver plus vite le passage pertinent lors d’une tâche simulée ? | Corpus autorisé, cas standardisés, citations contrôlées par des professionnels, mesure des erreurs critiques et observation des usages avant toute étude clinique. |
+| **GPT-assisted neuroanatomy** | Does an answer with sources linked to a scene improve localization and understanding compared with the atlas alone? | Comparative exercises in French, English and German. Measure identifier accuracy, task success and duration, laterality errors and citation quality. |
+| **Neural dynamics laboratory** | Over which parameter ranges does the model response remain transient, persistent or oscillatory? | Sweep parameters and initial conditions, replicate with a second solver and estimate sensitivity and robust regimes. |
+| **Multiregional brain network** | Do explicit connections between regions improve agreement between a model and reference signals? | A functional atlas, connectivity matrix and shared coordinate frame with meshes. Validate on signals held out from fitting and quantify registration uncertainty. |
+| **Cardiovascular physiology** | Can a simplified model reproduce an observed pressure–flow relationship under reference conditions? | Physical quantities with units, parameters, boundary conditions and comparison against independent references. Assess tissue deformation separately. |
+| **Supervised clinical literature retrieval** | Do excerpts from versioned guidelines help a professional locate a relevant passage faster in a simulated task? | An authorized corpus, standardized cases, professional citation checks, critical error measurement and observation of use before any clinical study. |
 
-Pour la voie multirégionale, **The Virtual Brain** donne un exemple publié de simulation où la connectivité structurelle relie les modèles de populations régionales. **BIDS** fournit une convention pour structurer et décrire les jeux de neuro-imagerie. Leur adoption demanderait un choix de données, une revue des conditions d’utilisation et une correspondance contrôlée entre les régions simulées et la scène anatomique. Une étude de recherche sur l’épilepsie pourrait ensuite formuler une question sur la propagation des signaux avec des mesures autorisées et une équipe partenaire. Une étude publiée de patient épileptique virtuel illustre le type de données et de validation qu’un tel projet exige. [The Virtual Brain, Sanz Leon et al.](https://www.frontiersin.org/journals/neuroinformatics/articles/10.3389/fninf.2013.00010/full) · [BIDS, Gorgolewski et al.](https://doi.org/10.1038/sdata.2016.44) · [Étude de modélisation de l’épilepsie](https://pubmed.ncbi.nlm.nih.gov/35604575/).
+For multiregional research, **The Virtual Brain** provides a published example of structural connectivity linking regional population models. **BIDS** provides a convention for organizing and describing neuroimaging datasets. Adopting either would require data selection, a review of usage terms and a verified mapping between simulated regions and the anatomical scene. An epilepsy research study could then examine signal propagation using authorized measurements and a partner team. A published virtual epilepsy patient study illustrates the data and validation such a project requires. [The Virtual Brain, Sanz Leon et al.](https://www.frontiersin.org/journals/neuroinformatics/articles/10.3389/fninf.2013.00010/full) · [BIDS, Gorgolewski et al.](https://doi.org/10.1038/sdata.2016.44) · [Epilepsy modeling study](https://pubmed.ncbi.nlm.nih.gov/35604575/).
 
-## 5. Évaluer le premier couplage
+## 5. Evaluating the first integration
 
-1. **Fixer le cas d’usage avec un anatomiste et un enseignant.** Choisir deux tâches, localiser une structure et préparer une comparaison de stimulation. Faire relire un corpus restreint. Tracer le concept, la version de la géométrie, le libellé par langue, la source et le statut de revue.
-2. **Comparer des conditions sur le même jeu de tâches.** Tester l’atlas seul, un GPT avec les mêmes fiches en texte et le GPT relié aux outils de l’atlas. Garder des questions inédites pour l’évaluation. Inclure des synonymes, des ambiguïtés droite-gauche, des références absentes et des demandes hors périmètre.
-3. **Vérifier séparément les résultats.** L’anatomiste juge les localisations et les sources. Le banc de test compare les CSV obtenus à ceux du solveur pour les protocoles attendus. Les utilisateurs évaluent la compréhension, le temps et la clarté. Consigner les erreurs critiques même si la moyenne est bonne.
-4. **Décider de la suite sur des preuves.** Définir les seuils avant le test, par exemple un objectif d’exactitude FMA et l’absence d’erreur critique observée. Publier le nombre d’essais, les échecs et les limites du jeu. Avant une étude clinique, préciser population, comparateur, critère principal, responsabilités et surveillance. DECIDE-AI concerne l’évaluation clinique précoce des aides à la décision. TRIPOD+AI s’applique au compte rendu des études de modèles de prédiction clinique. [DECIDE-AI](https://www.nature.com/articles/s41591-022-01772-9) · [TRIPOD+AI](https://www.bmj.com/content/385/bmj-2023-078378).
+1. **Define the use case with an anatomist and an educator.** Choose two tasks, locating a structure and preparing a stimulus comparison. Have reviewers check a small corpus. Record the concept, geometry version, label in each language, source and review status.
+2. **Compare conditions on the same tasks.** Evaluate the atlas alone, a GPT supplied with the same text descriptions and a GPT connected to the atlas tools. Reserve unseen questions for evaluation. Include synonyms, left–right ambiguities, missing references and requests outside the intended scope.
+3. **Assess outcomes separately.** The anatomist judges locations and sources. The test harness compares exported CSV files with solver outputs for the expected protocols. Users assess comprehension, time and clarity. Record every critical error even when average performance is good.
+4. **Base the next decision on evidence.** Define thresholds before testing, such as a target FMA accuracy and zero observed critical errors. Publish the trial count, failures and limitations of the test set. Before a clinical study, define the population, comparator, primary outcome, responsibilities and monitoring. DECIDE-AI addresses early clinical evaluation of decision support. TRIPOD+AI covers reporting studies of clinical prediction models. [DECIDE-AI](https://www.nature.com/articles/s41591-022-01772-9) · [TRIPOD+AI](https://www.bmj.com/content/385/bmj-2023-078378).
 
-## 6. État de validation et décisions ouvertes
+## 6. Validation status and open decisions
 
-| Contrôle | Constat |
+| Check | Findings |
 |---|---|
-| Tests et contrôles relancés le 30 novembre | 24 tests Vitest réussis sur 7 fichiers, `npm run typecheck` et `npm run lint` réussis. Reproduction exacte du GLB cérébral et de son manifeste via `node scripts/build-bodyparts3d-brain.mjs --check`. |
-| Validation numérique locale | Cas analytique de populations découplées, limites d’impulsion, comparaison de pas, témoin et réimportation du protocole couverts par les tests. Les trois résultats du tableau proviennent du solveur du dépôt. |
-| Navigateur | Les vérifications de la version locale ont observé le rendu Firefox et testé les interactions dans Chrome, dont le clic sur le cerveau, la reprise après erreur et le tiroir en format mobile émulé. |
-| Gouvernance et validation externe | Le dossier conserve un verdict `NO-GO` pour M1. La revue anatomique signée, la confirmation des appareils et des budgets, l’approbation du plan de tests et la preuve d’un run CI distant restent à clôturer. Un pilote GPT requiert en plus un corpus relu et une décision sur son usage prévu. |
+| Checks rerun on November 30 | All 24 Vitest tests in 7 files passed, as did `npm run typecheck` and `npm run lint`. The brain GLB and manifest were reproduced exactly using `node scripts/build-bodyparts3d-brain.mjs --check`. |
+| Local numerical verification | Tests covered the analytical case of decoupled populations, pulse boundaries, step comparison, control and protocol reimport. The repository solver produced the three results in the table. |
+| Browser | Local checks confirmed rendering in Firefox and exercised Chrome interactions including clicking the brain, retrying after errors and using the drawer in an emulated mobile viewport. |
+| Governance and external validation | The dossier recorded an M1 `NO-GO`. Outstanding items included signed anatomical review, confirmation of devices and budgets, test plan approval and evidence of a remote CI run. A GPT pilot would also require a reviewed corpus and a decision on intended use. |
 
-La photographie technique porte sur la branche locale `codex/m0-render-repair`, à partir du commit `f9c8aab` et de ses modifications locales. Une expérience de formation vérifiable peut s’appuyer sur ces composants. La priorité scientifique est de valider les correspondances anatomiques utilisées dans le pilote et de mesurer la valeur ajoutée du GPT sur des tâches définies. [Dossier d’autorisation](../governance/M1_AUTHORIZATION_STATUS.md) · [Expertises à désigner](../governance/EXTERNAL_EXPERTISE_DECISIONS.md) · [CI déclarée](../../.github/workflows/ci.yml).
+This technical snapshot describes local branch `codex/m0-render-repair` at commit `f9c8aab` with local modifications. These components can support a verifiable teaching experiment. The scientific priorities are to validate the anatomical mappings used in the pilot and measure the GPT's added value on defined tasks. [Authorization dossier](../governance/M1_AUTHORIZATION_STATUS.md) · [Required expertise](../governance/EXTERNAL_EXPERTISE_DECISIONS.md) · [CI configuration](../../.github/workflows/ci.yml).

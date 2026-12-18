@@ -1,13 +1,13 @@
-## Modification et motivation
+## Change and motivation
 
-Indiquer le problème ou la question étudiée, les structures concernées et le lien vers la discussion.
+Describe the problem or research question, the structures involved and the related discussion.
 
-## Vérification
+## Verification
 
-Décrire les commandes exécutées, l’environnement, les résultats, le témoin éventuel et les limites.
+List the commands you ran, the environment, results, any control used and limitations.
 
-## Sources et droits
+## Sources and rights
 
-- [ ] Je dispose des droits de contribution sous les licences applicables.
-- [ ] Les nouvelles données, le cas échéant, sont attribuées et reproductibles.
-- [ ] Les fichiers proposés sont exempts de secrets et de données personnelles ou cliniques confidentielles.
+- [ ] I have the right to contribute this work under the applicable licenses.
+- [ ] I have provided attribution and reproduction steps for any new data.
+- [ ] The proposed files contain no secrets or confidential personal or clinical data.

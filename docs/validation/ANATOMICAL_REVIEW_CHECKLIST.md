@@ -1,50 +1,47 @@
-# Checklist de revue anatomique
+# Anatomical review checklist
 
-Statut : proposition à valider par un anatomiste qualifié. Cette checklist n'est pas une approbation.
+**Status — Proposed for review by a qualified anatomist.** Approval is pending.
 
-## Enregistrement de la revue
+## Review record
 
-- Asset ID, version, SHA-256 et date :
-- Source et identifiants FMA :
-- Réviseur, qualification et affiliation :
-- Périmètre déclaré : atlas général / cœur / coupe / autre :
-- Logiciel, caméra, clipping et paramètres utilisés :
-- Verdict : accepté / accepté avec réserves / rejeté :
-- Date, signature ou trace d'approbation :
+- Asset ID, version, SHA-256 and date
+- Source and FMA identifiers
+- Reviewer, qualifications and affiliation
+- Declared scope — general atlas, heart, sectioning or other
+- Software, camera, clipping and settings used
+- Verdict — accepted, accepted with reservations or rejected
+- Date and signature or approval record
 
-## Cohérence générale du corps M1
+## M1 whole-body consistency
 
-- [ ] Orientation anatomique, axes et latéralité vérifiés.
-- [ ] Position relative des systèmes et principaux organes vérifiée.
-- [ ] Aucune structure gauche/droite inversée ou dupliquée.
-- [ ] Échelle, unités et proportions documentées.
-- [ ] Structures absentes et simplifications recensées sans ambiguïté.
-- [ ] Noms anglais et identifiants FMA concordent avec la source.
-- [ ] Terme latin contrôlé contre la référence terminologique retenue.
-- [ ] Les couleurs sont identifiées comme convention pédagogique, pas comme propriété anatomique.
-- [ ] Les meshes visibles ne contiennent pas d'artefacts majeurs, trous inattendus ou intersections
-      compromettant l'apprentissage.
+- [ ] Verify anatomical orientation, axes and laterality.
+- [ ] Check the relative positions of systems and major organs.
+- [ ] Check for swapped or duplicated left and right structures.
+- [ ] Document scale, units and proportions.
+- [ ] List missing structures and simplifications unambiguously.
+- [ ] Compare English names and FMA identifiers against the source.
+- [ ] Verify Latin terms against the chosen terminology reference.
+- [ ] Identify colors as a teaching convention.
+- [ ] Check visible meshes for major artifacts, unexpected holes and intersections that could compromise learning.
 
-## Cœur M0 — inspection exigée avant promesse M2
+## M0 heart inspection required before committing to M2
 
-- [ ] Quatre cavités identifiables et correctement situées.
-- [ ] Parois atriales, ventriculaires et septa évalués en vue externe et en clipping.
-- [ ] Valves mitrale, tricuspide, aortique et pulmonaire identifiables ; feuillets/cusps recensés.
-- [ ] Muscles papillaires évalués ; chordages absents ou présents explicitement documentés.
-- [ ] Origine et trajet des gros vaisseaux évalués.
-- [ ] Artères coronaires et veines cardiaques évaluées.
-- [ ] Chevauchements entre volumes de cavité et parois documentés.
-- [ ] Fermeture, normales, surfaces non-manifold et comportement de coupe testés par mesh.
-- [ ] Liste des éléments absents, incorrects, trop simplifiés ou insuffisants jointe au rapport.
-- [ ] Aptitude à une coupe statique décidée séparément de l'aptitude à l'animation.
+- [ ] Identify all four chambers and verify their positions.
+- [ ] Assess atrial walls, ventricular walls and septa externally and in clipped views.
+- [ ] Identify the mitral, tricuspid, aortic and pulmonary valves and inventory leaflets or cusps.
+- [ ] Assess papillary muscles and explicitly record the presence or absence of chordae tendineae.
+- [ ] Assess the origins and paths of the great vessels.
+- [ ] Assess coronary arteries and cardiac veins.
+- [ ] Document overlaps between chamber volumes and walls.
+- [ ] Test closure, normals, non-manifold surfaces and sectioning behavior for each mesh.
+- [ ] Attach a list of missing, incorrect, oversimplified or inadequate elements to the report.
+- [ ] Decide separately on suitability for static sectioning and animation.
 
-## Classification des constats
+## Classifying findings
 
-- **Bloquant** : induit une compréhension anatomique erronée ou empêche l'interaction principale.
-- **Majeur** : structure importante absente/ambiguë ou défaut visible dans un scénario fréquent.
-- **Mineur** : défaut local sans incidence sur l'objectif pédagogique déclaré.
-- **Information** : limite connue à afficher, sans correction immédiate exigée.
+- **Blocker** — Misrepresents anatomy or prevents the main interaction.
+- **Major** — An important structure is missing or ambiguous, or a defect is visible in a common scenario.
+- **Minor** — A local defect has no impact on the stated learning objective.
+- **Informational** — A known limitation requires disclosure, with no immediate correction required.
 
-Un seul constat bloquant interdit l'asset pour le scénario concerné. Les constats majeurs nécessitent
-une décision explicite de correction, d'exclusion ou de signalement avant acceptation.
-
+A single blocker prevents use of the asset in the affected scenario. Each major finding requires an explicit decision to correct, exclude or disclose it before acceptance.

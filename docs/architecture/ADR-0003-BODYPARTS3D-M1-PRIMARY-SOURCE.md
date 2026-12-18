@@ -1,39 +1,28 @@
-# ADR-0003 : BodyParts3D est la source principale de M1
+# ADR-0003 — BodyParts3D as the primary source for M1
 
-- Statut : accepté par la gouvernance, autorisation technique M1 encore conditionnelle
-- Date : 2026-11-21
-- Remplace pour M1 : ADR-0001
+- **Status** — Governance accepted the decision. Technical authorization for M1 remains conditional.
+- **Date** — 2026-11-21
+- **Supersedes for M1** — ADR-0001
 
-## Contexte
+## Context
 
-M0 a confirmé que BodyParts3D 4.0 fournit un modèle masculin adulte, des meshes OBJ atomiques, des
-identifiants FMA et des relations IS-A/PART-OF. La licence officielle courante est CC BY 4.0. Le jeu
-Z-Anatomy est plus riche mais agrège des contributions aux obligations hétérogènes. Les licences NIH 3D
-sont propres à chaque entrée.
+M0 confirmed that BodyParts3D 4.0 provides an adult male model, individual OBJ meshes, FMA identifiers and IS-A/PART-OF relations. The official license at the time of review was CC BY 4.0. Z-Anatomy offers broader coverage but combines contributions with differing obligations. NIH 3D licenses vary by entry.
 
-## Décision
+## Decision
 
-BodyParts3D 4.0 est la source anatomique principale de M1. Tout asset intégré doit être relié à la
-version 4.0, à l'archive source, à son empreinte, aux identifiants FMA/BodyParts3D et à la notice
-d'attribution officielle.
+BodyParts3D 4.0 is the primary anatomical source for M1. Trace each integrated asset to release 4.0, its source archive and checksum, the FMA and BodyParts3D identifiers, and the official attribution notice.
 
-Z-Anatomy est uniquement une source secondaire ciblée. Aucun import n'est permis sans fiche par asset
-confirmant auteur, objet exact, licence, obligations ShareAlike, modifications et compatibilité avec la
-distribution envisagée.
+Use Z-Anatomy only for targeted, secondary imports. Each asset requires a record confirming the author, exact object, license, ShareAlike obligations, modifications and compatibility with the intended distribution.
 
-NIH 3D reste interdit tant que la licence de l'entrée et du fichier exact n'est pas confirmée.
+Exclude NIH 3D until the license for the specific entry and file has been confirmed.
 
-## Conséquences
+## Consequences
 
-- Le code applicatif peut rester sous sa propre licence ; les notices des données restent adjacentes aux
-  assets et dans le registre.
-- Le modèle M0 du cœur est conservé comme dérivé technique non approuvé médicalement.
-- M1 ne peut commencer qu'après satisfaction des critères du dossier d'autorisation.
-- M2 dépend d'une inspection anatomique du cœur ; M3 dépend d'un modèle déformable distinct.
+- The application can use its own license. Keep data notices alongside the assets and in the register.
+- Retain the M0 heart as a technical derivative without medical approval.
+- Start M1 only after meeting the criteria in the authorization dossier.
+- M2 requires an anatomical inspection of the heart. M3 requires a separate deformable model.
 
-## Critères de révocation
+## When to revisit the decision
 
-Cette décision doit être réexaminée si la licence officielle change, si l'archive ne peut plus être
-reproduite, si une revue anatomique révèle des défauts incompatibles avec le MVP ou si les budgets de
-performance ne peuvent pas être atteints avec une stratégie LOD raisonnable.
-
+Reassess if the official license changes, the archive cannot be reproduced, an anatomical review finds defects incompatible with the MVP, or a reasonable LOD strategy cannot meet the performance budgets.

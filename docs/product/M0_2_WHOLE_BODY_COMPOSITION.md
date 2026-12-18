@@ -1,50 +1,42 @@
-# M0.2 — Composition visuelle du futur explorateur corps complet
+# M0.2 — Whole-body explorer layout
 
-Statut : **spécification visuelle, pas une fonctionnalité ni une maquette interactive**
+**Status — Visual specification only.** This is a design proposal for a future implementation.
 
-## Intention
+## Intent
 
-Le corps entier est le repère spatial permanent et occupe le centre de gravité de l'écran. L'interface
-doit évoquer une table d'exploration anatomique lumineuse, pas un tableau de bord. Les panneaux servent
-le modèle et s'effacent ; aucune donnée non validée n'est affichée comme connaissance scientifique.
+The whole body provides a permanent spatial reference at the center of the screen. The interface should feel like a brightly lit anatomy worktable. Panels recede to keep the model visible. Clearly mark unverified data and its limitations.
 
 ```text
-┌ marque · Explorer · Apprendre                         FR · aide · paramètres ┐
-│                                                                              │
-│  systèmes/recherche       CORPS HUMAIN DOMINANT            contexte         │
-│  ┌───────────────┐      ┌──────────────────────┐        ┌───────────────┐    │
-│  │ vue d'ensemble│      │                      │        │ nom / latin   │    │
-│  │ systèmes      │      │   corps plein pied   │        │ statut revue  │    │
-│  │ couches       │      │   repère + ombre     │        │ provenance    │    │
-│  │ favoris       │      │                      │        │ actions       │    │
-│  └───────────────┘      └──────────────────────┘        └───────────────┘    │
-│                         orbite · zoom · recentrer                             │
-└──────────────────────────────────────────────────────────────────────────────┘
+┌ Brand · Explore · Learn                                  EN · Help · Settings ┐
+│                                                                               │
+│  Systems / search       WHOLE-BODY VIEW                   Context             │
+│  ┌───────────────┐      ┌──────────────────────┐         ┌───────────────┐    │
+│  │ Overview      │      │                      │         │ Name / Latin  │    │
+│  │ Systems       │      │ Head-to-toe view     │         │ Review status │    │
+│  │ Layers        │      │ Landmark and shadow  │         │ Provenance    │    │
+│  │ Favorites     │      │                      │         │ Actions       │    │
+│  └───────────────┘      └──────────────────────┘         └───────────────┘    │
+│                         Orbit · Zoom · Recenter                               │
+└───────────────────────────────────────────────────────────────────────────────┘
 ```
 
-## Hiérarchie et comportement prévu
+## Hierarchy and intended behavior
 
-- Vue READY : corps complet cadré de la tête aux pieds, orientation anatomique documentée, respiration
-  visuelle inexistante tant qu'aucun asset animé n'est approuvé.
-- Desktop : au moins 80 % de la surface utile revient au viewer lorsque les panneaux sont repliés.
-- Mobile : viewer prioritaire ; recherche et inspecteur deviennent des tiroirs, avec commandes tactiles
-  de 44 px minimum et aucun recouvrement durable du corps.
-- Les commandes permanentes se limitent à orbite, zoom, déplacement, recentrage et plein écran.
-- Les futurs systèmes sont visibles comme architecture d'information, marqués « À venir » et inertes
-  tant que M1 n'est pas ouvert.
-- La provenance et le statut de revue restent accessibles sans occuper l'axe principal.
+- In READY, frame the body from head to toe in a documented anatomical orientation. Keep it still until an animated asset receives approval.
+- On desktop, give the viewer at least 80% of usable space when panels collapse.
+- On mobile, prioritize the viewer. Use drawers for search and inspection, touch targets of at least 44 px and temporary overlays that keep the body accessible.
+- Limit permanent controls to orbit, zoom, pan, recenter and fullscreen.
+- Show planned systems in navigation as disabled “Coming soon” entries until M1 opens.
+- Keep provenance and review status accessible outside the main line of sight.
 
-## Langage visuel préparatoire
+## Proposed visual language
 
-- Fond blanc cassé vers bleu très pâle, lumière directionnelle douce et ombre de contact discrète.
-- Accent bleu scientifique pour navigation ; turquoise réservé aux états de focus approuvés.
-- Pas de code couleur anatomique avant palette documentée et revue.
-- Typographie sans sérif sobre ; chiffres/mesures tabulaires uniquement dans les panneaux secondaires.
-- Les transitions d'interface proposées durent 180–320 ms ; les transitions spatiales 350–600 ms,
-  sont interrompables et deviennent instantanées avec `prefers-reduced-motion`.
+- Use an off-white to pale blue background, soft directional lighting and a subtle contact shadow.
+- Use blue for navigation and reserve turquoise for approved focus states.
+- Document and review the palette before using anatomical color coding.
+- Use a restrained sans serif typeface. Reserve tabular numbers and measurements for secondary panels.
+- Allow 180–320 ms for interface transitions and 350–600 ms for spatial transitions. Support interruption and instant transitions with `prefers-reduced-motion`.
 
-## Cadres à produire après autorisation
+## Reference frames to produce after authorization
 
-Les futurs baselines visuels devront couvrir desktop large, desktop bas, tablette portrait et mobile.
-Chaque image portera commit, asset SHA, caméra, viewport, DPR, navigateur et statut « concept » ou
-« implémentation ». M0.2 ne produit volontairement pas de capture simulant une fonctionnalité réelle.
+Visual baselines should cover wide desktop, short desktop, portrait tablet and mobile layouts. Record the commit, asset SHA, camera, viewport, DPR, browser and “concept” or “implementation” status for each image. M0.2 provides a layout specification only.

@@ -1,83 +1,73 @@
-# Budgets et protocole de performance M1
+# M1 performance budgets and measurement protocol
 
-Statut : **PENDING APPROVAL**. Les seuils sont des propositions, pas des résultats validés.
+**Status — PENDING APPROVAL.** All thresholds below are proposals. Measurements and validation are pending.
 
-## Profils de référence proposés
+## Proposed reference profiles
 
-| Profil | Appareil / navigateur | Connexion | Usage |
+| Profile | Device and browser | Connection | Purpose |
 |---|---|---|---|
-| Bas | Android 2022–2023, 4 Go RAM, Chrome courant, GPU milieu de gamme | 10 Mbit/s, RTT 100 ms | Seuil minimal proposé |
-| Mobile cible | iPhone 13, Safari courant | 20 Mbit/s, RTT 50 ms | Mobile nominal proposé |
-| Bureau cible | Portable 2022, 8 Go RAM, iGPU, Chrome/Firefox courant | 50 Mbit/s, RTT 20 ms | Bureau nominal proposé |
-| Bureau haut | Apple Silicon ou GPU dédié, Safari/Chrome courant | 100 Mbit/s | Comparaison uniquement |
+| Low end | 2022–2023 Android device, 4 GB RAM, current Chrome, midrange GPU | 10 Mbit/s, 100 ms RTT | Proposed minimum |
+| Target mobile | iPhone 13, current Safari | 20 Mbit/s, 50 ms RTT | Proposed typical mobile use |
+| Target desktop | 2022 laptop, 8 GB RAM, integrated GPU, current Chrome/Firefox | 50 Mbit/s, 20 ms RTT | Proposed typical desktop use |
+| High-end desktop | Apple Silicon or dedicated GPU, current Safari/Chrome | 100 Mbit/s | Comparison only |
 
-Les appareils réels sont enregistrés dans `docs/qa/DEVICE_INVENTORY.csv`. Une ligne sans propriétaire
-ou date de vérification ne constitue pas un appareil disponible.
+Record physical devices in `docs/qa/DEVICE_INVENTORY.csv`. A device counts as available only when its record includes an owner and verification date.
 
-## Budgets proposés
+## Proposed budgets
 
-| Mesure | Bas | Cible mobile/bureau | Source |
+| Metric | Low end | Target mobile/desktop | Source |
 |---|---:|---:|---|
-| JavaScript initial compressé | ≤ 350 Ko | ≤ 300 Ko | trace réseau production |
-| Asset 3D initial transféré | ≤ 12 Mo | ≤ 10 Mo | Resource Timing |
-| Premier rendu UI | ≤ 2,5 s | ≤ 1,5 s | marque Performance API |
-| Modèle visible et interactif | ≤ 8 s | ≤ 5 s | `first_useful_frame` |
-| FPS médian en orbite | ≥ 30 | ≥ 50 | rAF, p50 et p5 |
-| Frame time p95 | ≤ 33,3 ms | ≤ 20 ms | rAF |
-| Latence interaction p95 | ≤ 150 ms | ≤ 100 ms | Event Timing + frame suivant |
-| Longue tâche maximale | ≤ 200 ms | ≤ 100 ms | Long Tasks API |
+| Compressed initial JavaScript | ≤ 350 kB | ≤ 300 kB | Production network trace |
+| Initial 3D asset transfer | ≤ 12 MB | ≤ 10 MB | Resource Timing |
+| First UI render | ≤ 2.5 s | ≤ 1.5 s | Performance API mark |
+| Visible, interactive model | ≤ 8 s | ≤ 5 s | `first_useful_frame` |
+| Median FPS during orbit | ≥ 30 | ≥ 50 | rAF, p50 and p5 |
+| p95 frame time | ≤ 33.3 ms | ≤ 20 ms | rAF |
+| p95 interaction latency | ≤ 150 ms | ≤ 100 ms | Event Timing and next frame |
+| Longest task | ≤ 200 ms | ≤ 100 ms | Long Tasks API |
 | Draw calls | ≤ 250 | ≤ 150 | `renderer.info.render.calls` |
-| Triangles visibles initiaux | ≤ 750 k | ≤ 500 k | `renderer.info.render.triangles` |
-| Mémoire | rapportée, sans crash/croissance persistante | rapportée | protocole ci-dessous |
+| Initially visible triangles | ≤ 750k | ≤ 500k | `renderer.info.render.triangles` |
+| Memory | Report usage, crashes and persistent growth are failures | Report usage | Protocol below |
 
-## Conditions communes de mesure
+## Common measurement conditions
 
-1. Utiliser un build production créé depuis un commit propre avec `npm ci && npm run build`.
-2. Servir le même artefact ; consigner commit, asset SHA, Node, navigateur, OS et renderer WebGL.
-3. Fermer les applications lourdes et désactiver extensions/économie d'énergie ; consigner les limites.
-4. Fixer viewport, DPR et orientation par scénario.
-5. Utiliser un cache froid pour le chargement et chaud pour les interactions ; ne pas les mélanger.
-6. Exécuter un échauffement non compté puis cinq répétitions. Rapporter médiane, p5/p95 et valeurs
-   brutes ; tout outlier exclu exige un motif enregistré.
-7. L'émulation réseau sert la répétabilité CI, mais un appareil réel est requis par profil supporté.
+1. Build for production from a clean checkout using `npm ci && npm run build`.
+2. Serve the same artifact. Record the commit, asset SHA, Node version, browser, OS and WebGL renderer.
+3. Close resource-intensive applications and disable extensions and power saving. Record any limitations.
+4. Fix viewport, DPR and orientation for each scenario.
+5. Use a cold cache for loading and a warm cache for interactions. Report them separately.
+6. Run one uncounted warm-up and five repetitions. Report the median, p5, p95 and raw values. Document each outlier exclusion.
+7. Use network emulation for repeatable CI runs. Each supported profile also requires a real device.
 
-## Scénarios reproductibles
+## Reproducible scenarios
 
-### LOAD-01 — chargement froid
+### LOAD-01 — Cold load
 
-- Nouveau contexte navigateur, cache et service workers vidés ; réseau appliqué avant navigation.
-- Capturer `viewer_load_start`, `asset_fetch_end`, `asset_parse_end`, `asset_gpu_upload_end` et
-  `first_useful_frame`.
-- `first_useful_frame` exige asset vérifié, frame non vide, contrôles actifs et bounding box non vide.
+- Start a fresh browser context with caches and service workers cleared. Apply the network profile before navigation.
+- Capture `viewer_load_start`, `asset_fetch_end`, `asset_parse_end`, `asset_gpu_upload_end` and `first_useful_frame`.
+- Record `first_useful_frame` only with a verified asset, a nonempty frame, active controls and a nonempty bounding box.
 
 ### ORBIT-01 — FPS
 
-- Attendre 2 s après `READY`.
-- Rejouer une trajectoire horodatée de 10 s à 60 échantillons/s : azimut 360°, élévation et distance
-  fixes.
-- Capturer chaque delta `requestAnimationFrame` et rapporter FPS p5/médian, frame time p50/p95.
+- Wait 2 s after `READY`.
+- Replay a timestamped 10 s path at 60 samples/s. Sweep 360° in azimuth at constant elevation and distance.
+- Capture every `requestAnimationFrame` interval. Report p5 and median FPS and p50 and p95 frame times.
 
-### INTERACT-01 — sélection et caméra
+### INTERACT-01 — Selection and camera
 
-- Rejouer 30 sélections connues puis 10 cadrages, espacés de 500 ms.
-- Mesurer de l'événement d'entrée au premier frame reflétant sélection/caméra.
-- Rapporter p50/p95, erreurs, frames manquées et longues tâches.
+- Replay 30 known selections followed by 10 framing actions, spaced 500 ms apart.
+- Measure from the input event to the first frame showing the selection or camera change.
+- Report p50 and p95 latency, errors, dropped frames and long tasks.
 
-### MEMORY-01 — stabilité
+### MEMORY-01 — Stability
 
-- Baseline après `READY`; GC contrôlé uniquement si l'outil le permet.
-- Répéter 20 cycles charger → orbiter → sélectionner → disposer.
-- Capturer `renderer.info.memory`, textures/géométries, heap JS si exposé et mémoire processus via
-  l'outil navigateur. Ne jamais prétendre mesurer exactement la mémoire GPU sans API correspondante.
-- Échec si les compteurs Three.js croissent après chaque disposal ou restent monotones sur les cinq
-  derniers cycles. Les limites absolues dépendent du parc approuvé.
+- Establish a baseline after `READY`. Control garbage collection only when the tool supports it.
+- Repeat 20 cycles of load → orbit → select → dispose.
+- Capture `renderer.info.memory`, texture and geometry counts, JS heap where exposed, and process memory through browser tools. Exact GPU memory measurements require a dedicated API.
+- Fail if Three.js counters grow after each disposal or show continued monotonic growth over the last five cycles. Absolute limits depend on the approved device inventory.
 
-## Format de résultat
+## Result format
 
-Chaque exécution produit un JSON immuable : version du schéma, scénario, commit, asset SHA, profil QA,
-OS, navigateur, GPU/renderer, viewport/DPR, réseau, valeurs brutes, agrégats, erreurs et horodatage.
-Le rapport devient un artefact CI/QA ; aucune télémétrie réseau n'est implicite.
+Each run produces an immutable JSON record with schema version, scenario, commit, asset SHA, QA profile, OS, browser, GPU/renderer, viewport/DPR, network, raw values, aggregates, errors and timestamp. Store it as a CI/QA artifact. Network telemetry requires a separate decision.
 
-Un dépassement bloque la clôture M1 ou exige une dérogation signée. Les budgets restent `PENDING`
-jusqu'à approbation et ne passent `VERIFIED` qu'après mesure sur la matrice retenue.
-
+Exceeding an approved budget blocks M1 completion unless a signed exception applies. Budgets stay `PENDING` until approval and become `VERIFIED` only after measurement on the selected matrix.

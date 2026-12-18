@@ -1,41 +1,39 @@
-# Procédure de désignation du responsable anatomique
+# Appointing the anatomical review lead
 
-Statut : **PENDING** — aucun responsable n'est désigné et aucune validation scientifique n'est déclarée.
+**Status — PENDING.** Appointment and scientific validation remain outstanding.
 
-## Rôles
+## Roles
 
-- **Sponsor de gouvernance** : lance la sélection et approuve le mandat.
-- **Candidat responsable anatomique** : fournit qualifications, conflits et disponibilité.
-- **Responsable projet** : prépare assets, versions et questions ; ne signe pas pour l'expert.
-- **Secrétaire de décision** : conserve la trace sans modifier le verdict scientifique.
+- **Governance sponsor** — Starts the selection process and approves the mandate.
+- **Candidate** — Provides qualifications, conflicts of interest and availability.
+- **Project lead** — Prepares assets, versions and questions. Only the expert can sign the expert review.
+- **Decision recorder** — Preserves the record and the original scientific verdict.
 
-## Critères minimaux proposés
+## Proposed minimum criteria
 
-- Formation ou activité démontrable en anatomie humaine adaptée au public visé.
-- Compétence cardiaque ou accès à un second expert pour le cœur/M2/M3.
-- Capacité à distinguer géométrie, convention pédagogique et physiologie.
-- Conflits d'intérêts et limites de compétence déclarés.
-- Acceptation du périmètre, de la checklist, des sévérités et du temps nécessaire.
+- Demonstrable training or experience in human anatomy appropriate for the intended audience.
+- Cardiac expertise or access to a second expert for the heart, M2 and M3.
+- Ability to distinguish geometry, teaching conventions and physiology.
+- Disclosure of conflicts of interest and limits of expertise.
+- Acceptance of scope, checklist, severity levels and time commitment.
 
-Ces critères doivent être approuvés ; ils ne permettent pas à l'équipe technique de s'auto-attribuer
-une validation scientifique.
+These criteria require approval. Scientific validation rests with the appointed reviewer and cannot be self-awarded by the technical team.
 
-## Processus
+## Process
 
-1. Le sponsor publie le mandat : public, assets, scénarios, livrables, calendrier et rémunération.
-2. Les candidats fournissent qualifications vérifiables, expérience, conflits et périmètre.
-3. La gouvernance choisit le responsable et, si besoin, un second réviseur spécialisé.
-4. Le mandat signé identifie nom réel, rôle, périmètre, versions, confidentialité et arbitrage.
-5. Le projet crée un `reviewer_record_id` sans donnée sensible inutile dans le dépôt public.
-6. Le responsable signe un rapport lié aux SHA-256. Silence ou réunion ne vaut pas approbation.
-7. Une modification anatomique invalidant le périmètre déclenche une nouvelle revue.
+1. The sponsor publishes the mandate covering audience, assets, scenarios, deliverables, schedule and compensation.
+2. Candidates submit verifiable qualifications, experience, conflicts and scope of expertise.
+3. Governance selects the lead and, if needed, a second specialist reviewer.
+4. The signed mandate records the person's real name, role, scope, versions, confidentiality and arbitration process.
+5. The project creates a `reviewer_record_id` and keeps unnecessary sensitive information out of the public repository.
+6. The lead signs a report linked to the SHA-256 checksums. Approval requires an explicit signature. Silence or attendance at a meeting is insufficient.
+7. An anatomical change that falls outside the reviewed scope triggers a new review.
 
-## Preuves exigées avant `APPROVED`
+## Evidence required for `APPROVED`
 
-- nomination datée par l'autorité compétente ;
-- mandat accepté ; qualification contrôlée ; conflits documentés ;
-- checklist et versions d'assets acceptées ;
-- emplacement sécurisé de la trace de signature.
+- Dated appointment by the responsible authority
+- Accepted mandate, verified qualifications and documented conflicts
+- Accepted checklist and asset versions
+- Secure location for the signature record
 
-Sans ces preuves, les conditions correspondantes restent `BLOCKED`.
-
+Until this evidence is available, the corresponding conditions remain `BLOCKED`.

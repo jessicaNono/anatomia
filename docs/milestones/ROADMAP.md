@@ -1,26 +1,24 @@
-# Feuille de route produit et gouvernance
+# Product roadmap and governance
 
-Mise à jour : 2026-11-21. Les jalons restent conditionnels ; cette feuille de route n'autorise pas M1.
+**Updated 2026-11-21.** Milestones remain conditional. M1 requires separate authorization.
 
-| Jalon | Résultat attendu | Condition d'ouverture | Statut |
+| Milestone | Expected outcome | Entry condition | Status |
 | --- | --- | --- | --- |
-| M0 | recherche, provenance, pipeline reproductible et viewer technique | périmètre actuel | **ACTIVE** |
-| M0.1 | cadrage adaptatif, recentrage, composition immersive et contrats corps→organe | tests navigateur réels | **ACCEPTED** |
-| M0.2 | sélection corps complet, composition, transitions, LOD et acceptation | preuves documentaires et tables officielles | **PREPARED, À APPROUVER** |
-| M1 | corps complet, navigation et performance mesurée | dossier M1 approuvé, revue anatomique et assets autorisés | **BLOCKED** |
-| M2 | sélection, couches, détachement/restauration et coupe statique conditionnelle | mapping accepté et inspection du cœur terminée | **BLOCKED** |
-| M3 | cœur déformable et animations pédagogiques déclarées | modèle adapté, licence et protocole scientifique approuvés | **BLOCKED** |
-| M4 | contenus FR/EN/DE, fiches, parcours et quiz | sources et processus de revue effectifs | **BLOCKED** |
-| M5 | accessibilité, performance, sécurité et validation scientifique/linguistique | profils QA et budgets approuvés | **PENDING** |
-| M6–M7 | bêta contrôlée puis pilote stabilisé | revue licences, sécurité et autorisation de diffusion | **BLOCKED** |
+| M0 | Research, provenance, reproducible pipeline and technical viewer | Current scope | **ACTIVE** |
+| M0.1 | Adaptive framing, recentering, immersive layout and body-to-organ contracts | Real browser tests | **ACCEPTED** |
+| M0.2 | Whole-body selection, layout, transitions, LODs and acceptance criteria | Documentary evidence and official tables | **PREPARED, AWAITING APPROVAL** |
+| M1 | Whole body, navigation and measured performance | Approved M1 dossier, anatomical review and authorized assets | **BLOCKED** |
+| M2 | Selection, layers, detachment, restoration and conditional static sectioning | Mapping accepted and heart inspection complete | **BLOCKED** |
+| M3 | Deformable heart and clearly labeled educational animations | Suitable model, license and scientific protocol approved | **BLOCKED** |
+| M4 | French, English and German content, information panels, guided paths and quizzes | Sources and review process in place | **BLOCKED** |
+| M5 | Accessibility, performance, security, scientific and linguistic validation | QA profiles and budgets approved | **PENDING** |
+| M6–M7 | Controlled beta followed by a stable pilot | Licensing and security review, distribution authorization | **BLOCKED** |
 
-## Prochaines décisions humaines
+## Upcoming decisions
 
-1. Approuver ou rejeter le candidat BodyParts3D PART-OF `FMA20394` après inspection géométrique de
-   l'archive complète ; M0.2 ne l'a pas intégré.
-2. Définir le modèle de distribution compatible avec ShareAlike avant tout export Z-Anatomy.
-3. Nommer le responsable anatomique et lancer la revue versionnée du corps complet.
-4. Fixer les profils appareils/réseaux et budgets avant de sélectionner les variantes LOD du corps.
-5. Définir les critères d'équivalence spatiale entre asset corporel, asset d'inspection et asset animé.
-6. Décider si une reconstruction issue du Visible Human Project mérite une étude dédiée de segmentation,
-   de coût de production et de conditions de redistribution.
+1. Accept or reject the BodyParts3D PART-OF `FMA20394` candidate after geometric inspection of the full archive. M0.2 covered selection only.
+2. Define a ShareAlike-compatible distribution model before exporting Z-Anatomy assets.
+3. Appoint the anatomical lead and start the versioned whole-body review.
+4. Set device and network profiles and budgets before selecting whole-body LOD variants.
+5. Define spatial equivalence criteria for body, inspection and animation assets.
+6. Decide whether a Visible Human Project reconstruction warrants a dedicated study of segmentation, production cost and redistribution terms.

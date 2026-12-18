@@ -38,13 +38,13 @@ and unit-length normals. The adjacent manifest records the pinned input hashes a
 PART-OF concepts. Run `node scripts/build-bodyparts3d-brain.mjs --check` under Node 22 to verify
 both outputs. [Brain atlas and simulation notes](../research/BRAIN_SIMULATION.md).
 
-## Systèmes du corps et circulation
+## Body systems and circulation
 
-Le viewer d’accueil charge une couche à la fois avec l’enveloppe corporelle de 397 ko. Le [manifeste des systèmes](../../public/assets/anatomy/systems/manifest.json) donne la répartition des 2 234 maillages, les FMA source et les identifiants FJ. Il enregistre les groupes de recherche déduits des tables de composition. Ces liaisons aident à retrouver des éléments associés au foie ou aux poumons, dont les surfaces sont partielles dans ces données.
+The home viewer loads one layer at a time alongside the 397 kB body envelope. The [systems manifest](../../public/assets/anatomy/systems/manifest.json) records the distribution of 2,234 meshes, their source FMA concepts and FJ identifiers. It also records search groups derived from composition tables. These links help locate elements associated with the liver and lungs, whose surfaces are partial in these data.
 
-La génération retient les coordonnées natives et compare le contenu de tous les sommets communs aux deux archives. Les simplifications verrouillent les bords. Les matériaux servent à lire les couches. L’enveloppe, le modèle original du cœur et les autres références sont disponibles dans leurs vues existantes.
+The generator retains native coordinates and compares all vertex data shared by the two archives. Simplification locks the boundaries. Materials help users distinguish the layers. The envelope, original heart model and other references remain available in their respective views.
 
-Pour reproduire les fichiers, placer `isa_BP3D_4.0_obj_99.zip`, `isa_element_parts.txt`, `partof_BP3D_4.0_obj_99.zip` et `partof_element_parts.txt` dans `.cache/anatomy-sources`. Les sommes SHA-256 sont vérifiées par le script. [Téléchargements BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html).
+To reproduce the files, place `isa_BP3D_4.0_obj_99.zip`, `isa_element_parts.txt`, `partof_BP3D_4.0_obj_99.zip` and `partof_element_parts.txt` in `.cache/anatomy-sources`. The script checks their SHA-256 hashes. [BodyParts3D downloads](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html).
 
 ```bash
 python3 -m pip install remotezip==0.12.6 tifffile==2026.11.26 numpy==2.5.5 scipy==1.18.1 scikit-image==0.25.2
@@ -52,38 +52,38 @@ python3 scripts/prepare-erythrocyte.py
 node scripts/build-bodyparts3d-systems.mjs --check
 ```
 
-Exécuter Python dans un environnement virtuel et utiliser Node 22 avec les dépendances du lockfile. Omettre `--check` pour régénérer les GLB, le manifeste et les trajets. Le prétraitement télécharge uniquement le membre TIFF expérimental et contrôle sa somme SHA-256. Le modèle d’hématie est normalisé puis agrandi à l’écran pour illustrer le déplacement. [Fiche du volume de microscopie](https://doi.org/10.5281/zenodo.7031924).
+Run Python in a virtual environment and use Node 22 with the locked dependencies. Omit `--check` to regenerate the GLBs, manifest and paths. Preprocessing fetches only the experimental TIFF archive member and verifies its SHA-256. The viewer enlarges the normalized erythrocyte model to illustrate motion. [Microscopy volume record](https://doi.org/10.5281/zenodo.7031924).
 
-Les trajets sont des polylignes issues de sections des maillages BodyParts3D. Les liaisons entre pièces, le passage par les valves et les échanges capillaires sont schématisés. La lecture parcourt le cœur droit, l’artère pulmonaire et les veines pulmonaires jusqu’au cœur gauche, puis l’aorte et les veines du retour systémique. La vitesse et la couleur illustrent le mouvement et l’oxygénation relative. Il s’agit d’une visualisation pédagogique. [Circulatory Pathways, OpenStax](https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways).
+The paths are polylines derived from sections of BodyParts3D meshes. Connections between parts, passage through valves and capillary exchange are schematic. Playback follows the right heart, pulmonary artery and pulmonary veins to the left heart, then the aorta and systemic venous return. Speed and color illustrate motion and relative oxygenation for teaching purposes. [Circulatory Pathways, OpenStax](https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways).
 
-## Atlas 3D du corps
+## 3D body atlas
 
-La vue Atlas 3D indexe 2 234 pièces BodyParts3D et 133 surfaces de dix références HRA. Les repères organisent l’accès par région. La recherche interroge le catalogue complet par nom ou identifiant et les sélections réutilisent le canvas d’accueil. Les ensembles BodyParts3D reprennent les adhésions IS-A et PART-OF et, pour la navigation vers les sous-ensembles, les relations PART-OF entre concepts modélisés. Les repères de la liste de gauche servent à la navigation. Les correspondances FMA et UBERON sont celles des tables publiées. Les nœuds HRA sans correspondance conservent leur nom technique d’origine.
+The 3D atlas indexes 2,234 BodyParts3D parts and 133 surfaces from ten HRA references. Landmarks organize access by region. Search covers the full catalog by name or identifier, and selections reuse the home canvas. BodyParts3D groups reflect IS-A and PART-OF membership. Navigation between subsets uses PART-OF relations between modeled concepts. The landmarks in the left panel aid navigation. FMA and UBERON mappings come from the published tables. Unmapped HRA nodes retain their original technical names.
 
-Les nouvelles références couvrent les lobes et les bronches, le foie et ses segments, un genou, un ganglion mésentérique, une amygdale palatine, l’utérus, les deux ovaires et les deux trompes. Le viewer conserve chaque modèle HRA dans son propre repère après conversion d’unités et d’axes. Le corps BodyParts3D, les profils d’enveloppe et les références HRA correspondent à des sources distinctes. La couverture des systèmes varie selon les données disponibles.
+The added references cover lobes and bronchi, the liver and its segments, a knee, a mesenteric lymph node, a palatine tonsil, the uterus, both ovaries and both uterine tubes. After converting units and axes, the viewer preserves each HRA model's coordinate frame. The BodyParts3D body, surface profiles and HRA references come from distinct sources. System coverage varies with available data.
 
-L’index est demandé à l’ouverture de l’Atlas. Il réutilise les GLB existants par couche pour BodyParts3D et charge le GLB individuel d’une référence HRA à son ouverture. Les vues composées BodyParts3D fusionnent temporairement les triangles par couche, avec une correspondance des triangles vers leurs identifiants de sélection. Les vues HRA conservent leurs matériaux par pièce. L’ouverture des poumons, du foie et du genou privilégie les volumes utiles au cadrage. Leurs autres pièces restent sélectionnables dans la fiche.
+Opening the atlas requests the index. It reuses existing BodyParts3D layer GLBs and fetches each individual HRA GLB when opened. Composite BodyParts3D views temporarily merge triangles by layer and map triangles back to selection IDs. HRA views retain materials per part. The initial lung, liver and knee views prioritize volumes that aid framing. Users can select the remaining parts in the details panel.
 
-Avec les GLB Systèmes disponibles, placer `partof_inclusion_relation_list.txt` à côté des tables de composition dans `.cache/anatomy-sources`. Générer ou contrôler le catalogue et les nouveaux modèles depuis la racine du dépôt sous Node 22.
+With the Systems GLBs available, put `partof_inclusion_relation_list.txt` next to the composition tables in `.cache/anatomy-sources`. Generate or check the catalog and new models from the repository root using Node 22.
 
 ```bash
 node scripts/build-body-exploration.mjs --download
 node scripts/build-body-exploration.mjs --check
 ```
 
-Les versions HRA et les empreintes des fichiers source sont épinglées dans `scripts/body-exploration-hra.json`. `--download` récupère les trois fichiers d’une référence seulement s’ils manquent au cache. `--check` compare les sorties octet par octet. [Objets de référence HRA](https://humanatlas.io/3d-reference-library), [catalogue d’exploration](../../public/assets/anatomy/exploration/catalog-v1.json).
+`scripts/body-exploration-hra.json` pins HRA versions and source file checksums. `--download` retrieves the three files for a reference only when missing from the cache. `--check` compares outputs byte for byte. [HRA reference objects](https://humanatlas.io/3d-reference-library) · [Exploration catalog](../../public/assets/anatomy/exploration/catalog-v1.json).
 
-### Corps féminin et masculin en contexte
+### Female and male bodies in context
 
-L’accueil de l’atlas utilise les assemblages HRA United v1.10 du Visible Human. Les deux catalogues contiennent 948 surfaces pour la référence féminine et 918 pour la référence masculine. La sélection du corps charge son enveloppe et son aperçu de 451 ou 453 pièces, puis les couches détaillées à la demande. Les filtres et résultats suivent la référence active. Le choix BodyParts3D donne accès à son propre corps et à ses 2 234 pièces natives. [Assemblage féminin](https://purl.humanatlas.io/ref-organ/united-female/v1.10), [assemblage masculin](https://purl.humanatlas.io/ref-organ/united-male/v1.10).
+The atlas opens with the HRA United v1.10 Visible Human assemblies. The catalogs contain 948 surfaces for the female reference and 918 for the male reference. Selecting a body loads its envelope and an overview of 451 or 453 parts respectively, then detailed layers on demand. Filters and results follow the active reference. Choosing BodyParts3D opens its own body and 2,234 native parts. [Female assembly](https://purl.humanatlas.io/ref-organ/united-female/v1.10) · [Male assembly](https://purl.humanatlas.io/ref-organ/united-male/v1.10).
 
-Le générateur applique les matrices de l’assemblage source, puis convertit les axes et les unités pour le viewer. Il contrôle que le centre de chaque pièce de l’aperçu se situe dans les bornes du corps correspondant. La sélection conserve l’enveloppe et la position des pièces. Les commandes de zoom régional et d’isolation modifient le cadrage et la visibilité. Le rendu associe les triangles regroupés par matériau à leurs identifiants source pour conserver la sélection et les annotations.
+The generator applies source assembly matrices, then converts axes and units for the viewer. It checks that each overview part's center lies within the corresponding body's bounds. Selection preserves the envelope and part locations. Regional zoom and isolation change framing and visibility. The renderer maps triangles grouped by material back to their source IDs to preserve selection and annotations.
 
-Les structures reproductrices suivent le contenu de chaque assemblage. Les huit surfaces du placenta sont exclues de la présentation du corps féminin hors grossesse. La référence masculine HRA comprend la prostate et les voies génitales, avec une couverture variable selon l’organe. Les bras, le squelette périphérique et certains organes digestifs sont incomplets dans les assemblages HRA. Les données de BodyParts3D restent consultables dans leur repère natif. L’atlas est pédagogique.
+Reproductive structures follow the contents of each assembly. The nonpregnant female view excludes eight placental surfaces. The male HRA reference includes the prostate and genital ducts, with coverage varying by organ. Both HRA assemblies have incomplete arms, peripheral skeletons and some digestive organs. Users can inspect BodyParts3D data in their native frame. The atlas serves educational purposes.
 
 ```bash
 node --max-old-space-size=4096 scripts/build-visible-human-context.mjs --download
 node --max-old-space-size=4096 scripts/build-visible-human-context.mjs --check
 ```
 
-Les fichiers source restent dans `.cache/anatomy-sources/hra`. Le générateur contrôle la licence et la version de chaque objet, les URLs déclarées et les SHA-256 des modèles et tables. [Catalogue féminin](../../public/assets/anatomy/visible-human/female-v1.10.json), [catalogue masculin](../../public/assets/anatomy/visible-human/male-v1.10.json).
+Source files stay in `.cache/anatomy-sources/hra`. The generator verifies each object's license, version, declared URLs and SHA-256 checksums for models and tables. [Female catalog](../../public/assets/anatomy/visible-human/female-v1.10.json) · [Male catalog](../../public/assets/anatomy/visible-human/male-v1.10.json).

@@ -1,72 +1,68 @@
-# Plan de tests automatisés M1
+# M1 automated test plan
 
-Statut : **PENDING APPROVAL**. Aucun test futur décrit ici n'est marqué exécuté.
+**Status — PENDING APPROVAL.** The scenarios below describe planned work. Execution remains outstanding at this milestone.
 
-## Couverture requise
+## Required coverage
 
-| Domaine | Unitaire | Composant | Navigateur |
+| Area | Unit | Component | Browser |
 |---|---|---|---|
-| Chargement/annulation/reprise | états et erreurs | UI accessible | panne réseau, GLB invalide, reprise |
-| Sélection future | mapping, hit-test, clear | panneau/état sélectionné | pointeur, tactile, clavier, fond |
-| Navigation 3D | limites et math caméra | commandes accessibles | orbite, zoom, recentrage |
-| Changements caméra | snapshots/interruption | reduced motion | cadrage structure, interruption, restauration |
-| GPU/disposal | références partagées | démontage/remontage | cycles et perte de contexte |
-| Provenance | manifest/licence/hash | attribution visible | chaque asset chargé |
-| Régressions visuelles | sans objet | états déterministes | snapshots desktop/mobile |
-| Performance | agrégateurs | instrumentation | LOAD-01, ORBIT-01, INTERACT-01 |
+| Loading, cancellation and retry | States and errors | Accessible UI | Network failure, invalid GLB, retry |
+| Future selection | Mapping, hit testing, clear | Panel and selected state | Pointer, touch, keyboard, background |
+| 3D navigation | Limits and camera math | Accessible controls | Orbit, zoom, recenter |
+| Camera changes | Snapshots and interruption | Reduced motion | Structure framing, interruption, restore |
+| GPU and disposal | Shared references | Unmount and remount | Cycles and context loss |
+| Provenance | Manifest, license, hash | Visible attribution | Every loaded asset |
+| Visual regression | N/A | Deterministic states | Desktop and mobile snapshots |
+| Performance | Aggregators | Instrumentation | LOAD-01, ORBIT-01, INTERACT-01 |
 
-## Tests unitaires — Vitest
+## Unit tests with Vitest
 
-- validation manifest, licence autorisée et intégrité ;
-- résolution `structureId ↔ nodeName`, orphelins, doublons et node non mappé ;
-- machine d'états, résultats tardifs ignorés, annulation et reprise ;
-- erreurs typées, `recoverable` et absence de données sensibles dans `message` ;
-- picking déterministe ; sélection/clear sans référence Three.js dans l'UI ;
-- cadrage, limites de zoom, snapshot/restore et interruption de transition ;
-- stabilité des IDs et sérialisation du mapping ;
-- `dispose()` idempotent, ressources partagées et compteurs à zéro.
+- Validate the manifest, allowed license and integrity.
+- Resolve `structureId ↔ nodeName` and detect orphans, duplicates and unmapped nodes.
+- Test the state machine, ignored late results, cancellation and retry.
+- Check typed errors, `recoverable` and the exclusion of sensitive information from `message`.
+- Verify deterministic picking, selection and clearing while keeping Three.js references outside the UI.
+- Test framing, zoom limits, snapshots, restoration and transition interruption.
+- Check ID stability and mapping serialization.
+- Check idempotent `dispose()`, shared resources and counters returning to zero.
 
-## Tests composant
+## Component tests
 
-- progression déterminée/indéterminée annoncée de façon accessible ;
-- erreurs récupérables avec reprise et erreurs fatales sans faux fallback anatomique ;
-- état sélectionné, désélection et focus clavier ;
-- commandes caméra et `prefers-reduced-motion` ;
-- attribution/provenance accessibles ;
-- démontage du canvas sans listener, observer ou timer résiduel ;
-- panneaux de secours utilisables sans WebGL.
+- Announce determinate and indeterminate progress accessibly.
+- Offer retry for recoverable errors. Handle fatal errors without substituting artificial anatomy.
+- Test selection, deselection and keyboard focus.
+- Exercise camera controls and `prefers-reduced-motion`.
+- Keep attribution and provenance accessible.
+- Unmount the canvas and check for leftover listeners, observers and timers.
+- Verify that fallback panels work without WebGL.
 
-## Tests navigateur — Playwright
+## Browser tests with Playwright
 
-Matrice proposée : Chromium, Firefox, WebKit bureau et viewport mobile WebKit. Les appareils réels sont
-suivis séparément dans l'inventaire QA.
+The proposed matrix covers Chromium, Firefox and WebKit on desktop, plus a mobile WebKit viewport. Track physical devices separately in the QA inventory.
 
-1. Charger le GLB réel et confirmer SHA attendu, frame non vide et console sans erreur.
-2. Sélectionner une structure connue par pointeur, clavier et tactile simulé ; vérifier `structureId`,
-   style, panneau et `clear` sur le fond.
-3. Rejouer orbite/zoom/recentrage et comparer les matrices caméra avant/après avec tolérance numérique.
-4. Cadrer une structure, interrompre la transition, restaurer un snapshot et tester reduced motion.
-5. Intercepter 404, timeout, interruption, checksum incorrect et GLB invalide ; vérifier code, UI et
-   reprise sans double scène.
-6. Forcer si possible perte/restauration WebGL ; vérifier suspension des interactions et disposal.
-7. Exécuter plusieurs montages/démontages et vérifier les compteurs de ressources.
-8. Collecter les scénarios de performance sans déclarer les budgets approuvés.
-9. Vérifier attribution/licence pour chaque asset effectivement chargé.
+1. Load the real GLB and confirm the expected SHA, a nonempty frame and a console free of errors.
+2. Select a known structure by pointer, keyboard and simulated touch. Verify `structureId`, styling, panel content and `clear` on background clicks.
+3. Replay orbit, zoom and recentering. Compare camera matrices before and after within a numerical tolerance.
+4. Frame a structure, interrupt the transition, restore a snapshot and test reduced motion.
+5. Simulate 404, timeout, interruption, checksum mismatch and invalid GLB responses. Verify the code, UI and successful recovery with a single scene.
+6. Force WebGL context loss and restoration where possible. Verify interaction suspension and disposal.
+7. Repeat mount and unmount cycles and check resource counters.
+8. Collect performance results while keeping budget approval separate.
+9. Verify attribution and license for each asset actually loaded.
 
-## Régressions visuelles
+## Visual regression
 
-- Captures déterministes après chargement, sélection, erreur, cadrage et viewport mobile.
-- Caméra, DPR, arrière-plan, éclairage, locale et animations figés ; tolérance par navigateur.
-- Baselines versionnées avec commit et SHA d'asset, puis revues humainement.
-- Une capture détecte une différence mais ne valide jamais l'exactitude anatomique.
-- Toute mise à jour de baseline exige un motif ; aucune régénération automatique en CI.
+- Take deterministic screenshots after loading, selection, errors and framing, including mobile viewports.
+- Fix camera, DPR, background, lighting, locale and animation state. Set tolerances per browser.
+- Version baselines with the commit and asset SHA, then obtain human review.
+- A screenshot can detect a visual difference. Anatomical accuracy requires separate review.
+- Require a reason for every baseline update. Disable automatic baseline regeneration in CI.
 
-## Données et critères
+## Data and criteria
 
-- Fixtures simplifiées autorisées uniquement comme tests explicitement techniques.
-- Au moins un test d'intégration utilise le GLB anatomique réel.
-- Combiner DOM, structureId, matrices, compteurs GPU, réseau et console ; jamais le screenshot seul.
-- Tous les scénarios critiques réussissent sur la matrice approuvée.
-- Aucun échec console, rejet de promesse ou context loss non géré.
-- Provenance, mapping et tests actuels sont bloquants en CI.
-
+- Use simplified fixtures only in explicitly technical tests.
+- Run at least one integration test with the real anatomical GLB.
+- Combine DOM evidence, structure IDs, matrices, GPU counters, network and console observations with screenshots.
+- All critical scenarios must pass on the approved matrix.
+- Require zero unhandled console errors, promise rejections or context losses.
+- Provenance, mapping and existing tests are mandatory CI checks.

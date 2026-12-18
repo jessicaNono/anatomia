@@ -1,74 +1,62 @@
-# M0 cadrage adaptatif et préparation corps complet
+# M0 adaptive framing and whole-body preparation
 
-Date : 2026-11-21  
-Branche : `codex/m0-render-repair`  
-Périmètre : correction M0 et documentation préparatoire uniquement
+- **Date** — 2026-11-21
+- **Branch** — `codex/m0-render-repair`
+- **Scope** — M0 repair and preparatory documentation only
 
-## Cause du cadrage défectueux
+## Cause of the framing issue
 
-Le viewer imposait une ligne de grille et un canvas d'au moins 500 px. Avec l'en-tête, le titre, la
-bande technique et les espacements, une fenêtre de 600 px de haut ne pouvait pas contenir la scène :
-le bas du canvas et du cœur sortait du viewport. Le composant `Bounds` observait le canvas, mais ne
-pouvait pas corriger un canvas lui-même plus haut que la surface disponible.
+The viewer imposed a minimum height of 500 px on the grid row and canvas. With the header, title, technical strip and spacing, a 600 px tall window could not fit the scene. The bottom of the canvas and heart extended beyond the viewport. The `Bounds` component observed the canvas but could not compensate for a canvas taller than the available space.
 
-## Correction
+## Fix
 
-- La coque applicative occupe exactement `100svh` et confine le débordement desktop.
-- La zone centrale utilise `minmax(0, 1fr)` et le canvas n'impose plus 500 px.
-- À faible hauteur, le titre, les espacements et la bande technique se compactent ; la note secondaire
-  gauche disparaît sans masquer la provenance.
-- Le modèle est cadré depuis ses bounds réels avec `Bounds.refresh().clip().fit()` au premier rendu,
-  à chaque changement de taille du canvas et sur demande.
-- La marge de cadrage évite les contrôles flottants.
-- Le bouton `Recentrer` restaure le centre et la distance adaptés tout en conservant l'orientation
-  choisie par l'utilisateur.
+- The application shell fills exactly `100svh` and contains desktop overflow.
+- The center area uses `minmax(0, 1fr)` and removes the 500 px canvas minimum.
+- Short windows use a more compact title, spacing and technical strip. The secondary note on the left disappears while provenance remains visible.
+- The viewer fits the model's actual bounds with `Bounds.refresh().clip().fit()` on first render, whenever the canvas resizes and on request.
+- The framing margin clears floating controls.
+- **Recenter** restores the appropriate center and distance while retaining the user's orientation.
 
-Les 83 meshes, identifiants `FJ…_mesh`, transforms, géométries, normales et notices restent inchangés.
+The fix preserved all 83 meshes, `FJ…_mesh` identifiers, transforms, geometry, normals and notices.
 
-## Preuves visuelles de la session
+## Visual evidence from the session
 
-1. Avant, viewport 1280 × 600 : cœur coupé en bas ; canvas plus haut que la fenêtre.
-2. Après, viewport 1280 × 600 : cœur complet et contrôles visibles.
-3. Après, viewport 1280 × 900 : cœur agrandi automatiquement dans l'espace disponible.
-4. Firefox Responsive Design Mode, 1280 × 600, DPR 1 : cœur complet, READY, 83 meshes.
-5. Chrome macOS en fenêtre étroite : cœur complet, commandes tactiles et recentrage visibles.
-6. Rotation + zoom + recentrage : orientation manuelle conservée et distance réajustée.
+1. Before, 1280 × 600 viewport — the heart was clipped at the bottom and the canvas exceeded the window height.
+2. After, 1280 × 600 viewport — the entire heart and controls were visible.
+3. After, 1280 × 900 viewport — the heart automatically enlarged to fill the available space.
+4. Firefox Responsive Design Mode, 1280 × 600, DPR 1 — complete heart, READY, 83 meshes.
+5. Chrome on macOS in a narrow window — complete heart, touch controls and recentering visible.
+6. Rotation, zoom and recentering — manual orientation preserved and distance readjusted.
 
-## Validation exécutée
+## Completed checks
 
-| Contrôle | Résultat |
+| Check | Result |
 | --- | --- |
 | TypeScript | PASS |
-| Vitest | PASS — 3 fichiers, 4 tests |
+| Vitest | PASS — 3 files, 4 tests |
 | Lint | PASS |
-| Build Next.js | PASS |
-| GLB réel | PASS — 83 meshes, 83 normales, 83 IDs uniques |
-| État d'erreur récupérable | PASS — alerte + bouton Réessayer |
-| Centrage initial | PASS visuel |
-| Resize 1280×600 → 1280×900 | PASS visuel |
-| Recentrage manuel | PASS visuel et test composant |
-| Rotation/zoom | PASS visuel |
-| Firefox macOS 1280×600 | PASS visuel |
-| Chrome macOS étroit | PASS visuel |
-| Mobile 390×844 | PASS visuel |
+| Next.js build | PASS |
+| Actual GLB | PASS — 83 meshes, 83 normal attributes, 83 unique IDs |
+| Recoverable error | PASS — alert and Retry button |
+| Initial centering | Visual PASS |
+| Resize 1280×600 → 1280×900 | Visual PASS |
+| Manual recentering | Visual and component test PASS |
+| Rotation and zoom | Visual PASS |
+| Firefox on macOS 1280×600 | Visual PASS |
+| Narrow Chrome on macOS | Visual PASS |
+| Mobile 390×844 | Visual PASS |
 
-## Préparation du produit cible
+## Preparing the target product
 
-- La composition corps complet est décrite dans
-  `docs/product/FUTURE_BODY_EXPLORER_COMPOSITION.md`.
-- La machine `BODY_OVERVIEW` → `ORGAN_RESTORING`, les responsabilités et les trois rôles d'assets sont
-  définis dans `docs/architecture/EXPLORATION_STATE_MODEL.md`.
-- La comparaison des sources a été étendue sans téléchargement ni intégration.
-- La feuille de route distingue clairement M0.1 implémenté des jalons M1–M4 bloqués.
+- `docs/product/FUTURE_BODY_EXPLORER_COMPOSITION.md` describes the whole-body layout.
+- `docs/architecture/EXPLORATION_STATE_MODEL.md` defines the `BODY_OVERVIEW` to `ORGAN_RESTORING` state machine, responsibilities and three asset roles.
+- The source comparison expanded without downloading or integrating assets.
+- The roadmap distinguishes implemented M0.1 work from blocked M1–M4 milestones.
 
-## Limites restantes
+## Remaining limitations
 
-- Le cœur BodyParts3D reste facetté et sans textures, rig ou morph targets.
-- Le recentrage repose sur une bounding sphere conservatrice : un organe très allongé peut laisser plus
-  d'espace vide, ce qui est préférable à une coupe.
-- Le plein écran immersif est préparé par la composition à hauteur contrainte, mais aucun nouveau mode
-  plein écran n'a été exposé dans M0.
-- La future vue corps complet dépend toujours d'un asset autorisé, de LOD mesurés, d'un mapping stable
-  et d'une revue anatomique.
-- Les comparaisons Visible Human, Open Anatomy, AnatomyTOOL et BioDigital sont des pistes de recherche,
-  pas des autorisations d'intégration.
+- The faceted BodyParts3D heart lacks textures, a rig and morph targets.
+- Recentering uses a conservative bounding sphere. Very elongated organs may leave extra space to prevent clipping.
+- The height-constrained layout prepares for immersive fullscreen viewing. M0 exposed no new fullscreen mode.
+- The future whole-body view still requires an authorized asset, measured LODs, stable mapping and anatomical review.
+- Visible Human, Open Anatomy, AnatomyTOOL and BioDigital were research leads only. Each integration would require authorization.

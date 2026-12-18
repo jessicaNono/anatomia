@@ -1,31 +1,30 @@
-# M0.2 — Plan de transition corps → organe
+# M0.2 — Body-to-organ transition plan
 
-Statut : **contrat préparatoire ; aucune interaction implémentée**
+**Status — Preliminary contract.** Interaction design only at this milestone.
 
-## États visuels
+## Visual states
 
-| État | Corps | Organe | Caméra | UI |
+| State | Body | Organ | Camera | UI |
 | --- | --- | --- | --- | --- |
-| `BODY_OVERVIEW` | opaque ou couche approuvée | dans son contexte | corps entier | systèmes |
-| `SYSTEM_FOCUS` | contexte atténué, jamais caché sans action | système mis en avant | cadrage système | filtre actif |
-| `ORGAN_SELECTED` | repère spatial conservé | surbrillance non déformante | stable | fiche minimale |
-| `ORGAN_DETACHING` | reste visible et atténué | trajet réversible depuis sa pose | interpolation interrompable | progression |
-| `ORGAN_INSPECTION` | silhouette/context ghost optionnel | asset détaillé centré | bounds organe | outils autorisés |
-| `ORGAN_RESTORING` | réapparaît vers snapshot | revient à sa pose | snapshot restauré | actions bloquées brièvement |
+| `BODY_OVERVIEW` | Opaque or approved layer | In context | Whole body | Systems |
+| `SYSTEM_FOCUS` | Dimmed until the user explicitly hides it | System emphasized | Frame the system | Active filter |
+| `ORGAN_SELECTED` | Spatial reference retained | Highlight without deformation | Stable | Compact details |
+| `ORGAN_DETACHING` | Visible and dimmed | Reversible path from original pose | Interruptible interpolation | Progress |
+| `ORGAN_INSPECTION` | Optional translucent body outline | Detailed asset centered | Organ bounds | Authorized tools |
+| `ORGAN_RESTORING` | Fades back to saved state | Returns to original pose | Restore snapshot | Actions briefly locked |
 
-Les états de physiologie sont exclus de cette transition tant qu'un asset déformable distinct et son
-statut pédagogique ne sont pas approuvés.
+Physiology states require prior approval of a separate deformable asset and its educational status.
 
 ## Invariants
 
-- Une structure sélectionnée possède un `structureId` canonique indépendant du mesh.
-- La pose d'origine, la caméra, les couches et la sélection sont sauvegardées avant détachement.
-- Un changement de LOD ou d'asset ne change jamais le `structureId`.
-- Une annulation restaure un état déterministe et libère toute ressource acquise par la transition.
-- Le corps M1, le cœur M0 et un futur cœur animé ne sont jamais supposés topologiquement équivalents.
-- Aucune interpolation vertex-à-vertex n'est autorisée sans correspondance explicite et validée.
+- Each selected structure has a canonical `structureId` independent of its mesh.
+- Save the original pose, camera, layers and selection before detachment.
+- Keep the same `structureId` across LOD and asset changes.
+- Cancellation restores a deterministic state and releases all resources acquired during the transition.
+- Treat the M1 body, M0 heart and future animated heart as having potentially different topologies.
+- Vertex-to-vertex interpolation requires an explicit, validated correspondence.
 
-## Mapping multi-assets
+## Mapping across assets
 
 ```ts
 type AnatomicalBinding = {
@@ -42,20 +41,18 @@ type AnatomicalBinding = {
 };
 ```
 
-Pour le cœur, `anatomy:FMA7088` reliera au minimum :
+At a minimum, `anatomy:FMA7088` will connect the following heart representations.
 
-- le sous-ensemble du corps complet (`body_context`) ;
-- les 83 meshes du GLB M0 (`organ_inspection`, non approuvé médicalement) ;
-- un futur asset déformable (`physiology`), encore inconnu et bloqué.
+- Whole-body subset (`body_context`)
+- All 83 meshes of the M0 GLB (`organ_inspection`, pending medical approval)
+- A future deformable asset (`physiology`, currently unidentified and blocked)
 
-La fermeture exige une matrice d'équivalence documentant repères, unités, latéralité, orientation,
-bounds, centre anatomique, structures présentes/absentes et erreur spatiale tolérée. Une proximité
-visuelle ne suffit pas.
+Acceptance requires an equivalence matrix documenting coordinate frames, units, laterality, orientation, bounds, anatomical center, present and absent structures, and acceptable spatial error. Visual similarity alone is insufficient.
 
-## Dépendances scientifiques
+## Scientific dependencies
 
-- anatomiste responsable du corps complet et des regroupements système/organe ;
-- expert cardiaque pour l'équivalence du cœur de contexte et du cœur détaillé ;
-- terminologue pour FMA, latin de référence et futurs libellés FR/EN/DE ;
-- responsable licences pour chaque asset et dérivé ;
-- spécialiste 3D pour documenter les transformations sans modifier l'anatomie.
+- An anatomist responsible for the whole body and system and organ groupings
+- A cardiac specialist to assess equivalence between the contextual and detailed hearts
+- A terminologist for FMA, reference Latin and future French, English and German labels
+- A licensing lead for each asset and derivative
+- A 3D specialist to document transforms while preserving anatomy

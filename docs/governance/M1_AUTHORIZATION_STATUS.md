@@ -1,109 +1,101 @@
-# Statut final d'autorisation M1
+# M1 authorization status at final review
 
-Date : 2026-11-21  
-Branche évaluée : `codex/m1-authorization-dossier`  
-Périmètre : préparation documentaire et infrastructure uniquement
+- **Date** — 2026-11-21
+- **Branch reviewed** — `codex/m1-authorization-dossier`
+- **Scope** — Documentation and infrastructure preparation only
 
-## Sémantique
+## Status definitions
 
-- `VERIFIED` : fait contrôlé par une preuve technique exécutée et référencée.
-- `APPROVED` : décision explicitement acceptée par l'autorité responsable.
-- `PENDING` : proposition ou contrôle préparé, en attente d'exécution/décision.
-- `BLOCKED` : condition obligatoire impossible à fermer sans personne, preuve ou ressource externe.
+- `VERIFIED` — A completed, referenced technical check establishes the fact.
+- `APPROVED` — The responsible authority has explicitly accepted the decision.
+- `PENDING` — A proposal or prepared check awaits execution or a decision.
+- `BLOCKED` — A mandatory condition requires an external person, evidence or resource.
 
-`VERIFIED` ne signifie pas `APPROVED`. Une spécification peut être vérifiée comme présente tout en
-restant non approuvée.
+For example, a specification can be `VERIFIED` as present while a separate decision is still required for it to be `APPROVED`.
 
-## Tableau de gouvernance
+## Governance record
 
-| Condition | Statut | Preuve | Responsable de fermeture |
+| Condition | Status | Evidence | Responsible party |
 |---|---|---|---|
-| BodyParts3D 4.0 source principale | APPROVED | ADR-0003 + décisions de principe | Gouvernance |
-| Cœur M0 et 83 meshes conservés | APPROVED | manifest, GLB SHA, registre | Gouvernance |
-| Licence/attribution BodyParts3D | VERIFIED | registre + notice CC BY 4.0 | Référent licences |
-| Archive source reproductible | VERIFIED | taille, SHA-256, `unzip -t` réussi | Responsable build assets |
-| Interdiction NIH licence inconnue | APPROVED | ADR-0003 + registre | Gouvernance |
-| Z-Anatomy limité aux imports ciblés | APPROVED | ADR-0003 | Gouvernance/licences |
-| Principe du mapping indépendant | APPROVED | décision de principe | Gouvernance |
-| Plan et schéma de mapping | VERIFIED | `SEMANTIC_MAPPING_PLAN.md` | Tech lead |
-| Mapping effectif des 83 meshes | PENDING | non implémenté, hors mission | Futur M1 après GO |
-| Contrats viewer clarifiés | VERIFIED | états, erreurs, disposal et interfaces documentés | Tech lead |
-| Contrats viewer acceptés | PENDING | approbation non fournie | Architecture |
-| Protocole de performance reproductible | VERIFIED | LOAD/ORBIT/INTERACT/MEMORY documentés | Performance/QA |
-| Budgets de performance | PENDING | seuils proposés, aucune approbation ni mesure M1 | Produit + tech lead |
-| Inventaire appareils | PENDING | template créé, zéro appareil réel `VERIFIED` | QA/Produit |
-| Plan tests sélection/navigation/caméra/erreurs/visuel | VERIFIED | matrice et scénarios documentés | QA lead |
-| Plan de tests approuvé | PENDING | décision QA non fournie | QA lead |
-| CI Node 22 déclarée | VERIFIED | `.github/workflows/ci.yml` inspecté localement | DevOps |
-| CI GitHub réellement exécutée | PENDING | aucun run GitHub observé dans cette mission | DevOps |
-| Responsable anatomique désigné | BLOCKED | procédure prête, aucune nomination | Sponsor gouvernance |
-| Checklist anatomique approuvée | BLOCKED | dépend du responsable nommé | Responsable anatomique |
-| Corps accepté scientifiquement | BLOCKED | aucune revue signée | Responsable anatomique |
-| Cœur accepté pour coupe M2 | BLOCKED | inspection détaillée non exécutée | Expert cardiaque |
-| Modèle déformable M3 | BLOCKED | besoin/licence/validation externes | Scientifique + licences + produit |
+| BodyParts3D 4.0 as primary source | APPROVED | ADR-0003 and policy decisions | Governance |
+| Retain M0 heart and 83 meshes | APPROVED | Manifest, GLB SHA and register | Governance |
+| BodyParts3D license and attribution | VERIFIED | Register and CC BY 4.0 notice | Licensing lead |
+| Reproducible source archive | VERIFIED | Size, SHA-256 and successful `unzip -t` | Asset build lead |
+| Exclude NIH assets with unknown licenses | APPROVED | ADR-0003 and register | Governance |
+| Targeted Z-Anatomy imports only | APPROVED | ADR-0003 | Governance and licensing |
+| Independent mapping principle | APPROVED | Policy decision | Governance |
+| Mapping plan and schema | VERIFIED | `SEMANTIC_MAPPING_PLAN.md` | Technical lead |
+| Actual mapping of 83 meshes | PENDING | Outside this assignment, implementation outstanding | Future M1 after GO |
+| Viewer contracts clarified | VERIFIED | States, errors, disposal and interfaces documented | Technical lead |
+| Viewer contracts accepted | PENDING | Awaiting approval | Architecture |
+| Reproducible performance protocol | VERIFIED | LOAD/ORBIT/INTERACT/MEMORY documented | Performance and QA |
+| Performance budgets | PENDING | Thresholds proposed, M1 measurements and approval outstanding | Product and technical leads |
+| Device inventory | PENDING | Template created, zero `VERIFIED` physical devices | QA and product |
+| Selection, navigation, camera, error and visual tests planned | VERIFIED | Matrix and scenarios documented | QA lead |
+| Test plan approved | PENDING | Awaiting QA decision | QA lead |
+| Node 22 CI configured | VERIFIED | `.github/workflows/ci.yml` inspected locally | DevOps |
+| GitHub CI executed | PENDING | No GitHub run observed during this assignment | DevOps |
+| Anatomical lead appointed | BLOCKED | Procedure ready, appointment outstanding | Governance sponsor |
+| Anatomical checklist approved | BLOCKED | Requires an appointed lead | Anatomical lead |
+| Body accepted scientifically | BLOCKED | Signed review outstanding | Anatomical lead |
+| Heart accepted for M2 sectioning | BLOCKED | Detailed inspection outstanding | Cardiac specialist |
+| M3 deformable model | BLOCKED | External requirements, licensing and validation | Science, licensing and product |
 
-## Mise à jour M0.2 — corps complet
+## M0.2 update — whole body
 
-| Condition | Statut | Preuve | Responsable de fermeture |
+| Condition | Status | Evidence | Responsible party |
 |---|---|---|---|
-| M0.1 accepté avec preuves conservées | APPROVED | décision du 2026-11-21 + rapports de validation | Gouvernance |
-| Candidat corps PART-OF `FMA20394` identifié | VERIFIED | tables officielles, 1 258 éléments uniques | Build assets |
-| Licence BodyParts3D applicable au candidat | VERIFIED | registre et page officielle CC BY 4.0 | Référent licences |
-| Sélection finale du corps complet | PENDING | inspection géométrique de l'archive non exécutée | Architecture + anatomie |
-| Qualité anatomique du corps | BLOCKED | responsable non nommé, revue non réalisée | Sponsor + anatomiste |
-| Mapping corps ↔ cœur M0 ↔ futur cœur animé | PENDING | contrat M0.2 préparé, équivalence non mesurée | Anatomie + 3D |
-| Variantes LOD conformes | BLOCKED | aucun dérivé corps créé ni mesuré ; budgets non approuvés | Performance + anatomie |
-| Composition visuelle corps complet | PENDING | spécification M0.2, pas une implémentation | Produit/design |
-| Tests viewer corps complet | PENDING | critères préparés, non exécutés | QA |
+| M0.1 accepted with evidence retained | APPROVED | Decision on 2026-11-21 and validation reports | Governance |
+| PART-OF body candidate `FMA20394` identified | VERIFIED | Official tables, 1,258 unique elements | Asset build team |
+| BodyParts3D license applies to candidate | VERIFIED | Register and official CC BY 4.0 page | Licensing lead |
+| Final whole-body selection | PENDING | Geometric inspection of archive outstanding | Architecture and anatomy |
+| Anatomical quality of the body | BLOCKED | Lead appointment and review outstanding | Sponsor and anatomist |
+| Body ↔ M0 heart ↔ future animated heart mapping | PENDING | M0.2 contract prepared, equivalence unmeasured | Anatomy and 3D |
+| Compliant LOD variants | BLOCKED | Body derivatives and measurements outstanding, budgets awaiting approval | Performance and anatomy |
+| Whole-body visual design | PENDING | M0.2 specification only | Product and design |
+| Whole-body viewer tests | PENDING | Criteria prepared, execution outstanding | QA |
 
-## Contrôles réellement exécutés
+## Completed checks
 
-- Archive BodyParts3D : téléchargement propre et `unzip -t` réussi le 2026-11-21.
-- GLB M0 : inspection antérieure, 83 meshes, zéro animation et zéro bone.
-- Avec Node 22.23.1 et npm 10.9.8 : `npm ci`, typecheck, 1 test Vitest, lint et build réussis le
-  2026-11-21 lors de cette finalisation.
-- Syntaxe YAML du workflow parsée localement avec succès ; CSV QA contrôlé structurellement.
-- Manifestes JSON et `git diff --check` réussis pendant la préparation précédente.
+- A clean download of the BodyParts3D archive passed `unzip -t` on 2026-11-21.
+- Earlier inspection of the M0 GLB found 83 meshes, zero animations and zero bones.
+- On 2026-11-21, `npm ci`, type checking, one Vitest test, linting and the build succeeded with Node 22.23.1 and npm 10.9.8.
+- Local YAML parsing succeeded and the QA CSV passed structural checks.
+- The JSON manifests and `git diff --check` passed during the preceding preparation.
 
-La présence du workflow est vérifiable localement ; son exécution distante ne l'est pas tant qu'aucun
-run GitHub n'a été observé. Elle reste `PENDING` au niveau opérationnel.
+Local inspection confirmed the workflow definition. Remote execution remained `PENDING` until a GitHub run could be observed.
 
-## Conditions fermées
+## Closed conditions
 
-- Choix et règles de licence des sources.
-- Provenance binaire du cœur M0.
-- Runtime Node 22 et lockfile.
-- Clarification des interfaces, erreurs, états et ownership GPU.
-- Méthode de mesure et couverture de tests proposées.
-- Infrastructure CI déclarée dans le dépôt.
+- Source selection and licensing rules
+- Binary provenance of the M0 heart
+- Node 22 runtime and lockfile
+- Clarified interfaces, errors, states and GPU ownership
+- Proposed measurement method and test coverage
+- CI configuration in the repository
 
-## Conditions bloquées ou en attente
+## Blocked or pending conditions
 
-- nomination et mandat du responsable anatomique ;
-- revue scientifique signée du corps et inspection du cœur ;
-- approbation des contrats, budgets et plan de tests ;
-- inventaire d'appareils réels ;
-- première exécution réussie de la CI distante ;
-- mesures réelles, impossibles avant appareil et scénario approuvés.
+- Appointment and mandate of the anatomical lead
+- Signed scientific review of the body and inspection of the heart
+- Approval of contracts, budgets and test plan
+- Physical device inventory
+- First successful remote CI run
+- Actual measurements, which require approved devices and scenarios
 
-## Décisions humaines restantes
+## Decisions requiring human review
 
-1. Le sponsor nomme-t-il un responsable anatomique selon la procédure ?
-2. Architecture approuve-t-elle les contrats et la machine d'états ?
-3. Produit/QA approuvent-ils profils, appareils et seuils de performance ?
-4. QA approuve-t-il matrice et critères de régression visuelle ?
-5. DevOps exige-t-il des protections de branche/checks obligatoires supplémentaires ?
-6. Qui accorde une dérogation, et pour quelle durée, lorsqu'un budget est dépassé ?
+1. Will the sponsor appoint the anatomical lead under the proposed procedure?
+2. Does the architecture team approve the contracts and state machine?
+3. Do product and QA approve the profiles, devices and performance thresholds?
+4. Does QA approve the matrix and visual regression criteria?
+5. Does DevOps require additional branch protections or mandatory checks?
+6. Who can grant a budget exception and for how long?
 
-## Recommandation
+## Recommendation
 
-**NO-GO pour le développement fonctionnel M1.**
+**NO-GO for functional M1 development.**
 
-La préparation documentaire et CI est prête pour revue, mais plusieurs conditions obligatoires sont
-`BLOCKED` ou `PENDING`. Le GO exige une décision explicite après nomination anatomique, approbation des
-contrats/budgets/tests, inventaire QA réel et preuve d'un run CI réussi. Aucun statut ne vaut validation
-médicale.
+Documentation and CI preparation were ready for review, but several mandatory conditions remained `BLOCKED` or `PENDING`. A GO requires an explicit decision after the anatomical appointment, approval of contracts, budgets and tests, a physical QA inventory and evidence of a successful CI run. These statuses concern project governance and carry no medical validation.
 
-M0.2 ne change pas ce verdict. Le candidat PART-OF est vérifié au niveau des métadonnées, mais la
-géométrie du corps, ses LOD, son mapping inter-assets et sa revue scientifique restent ouverts.
-
+M0.2 retained this verdict. Verification of the PART-OF candidate covered metadata. Body geometry, LODs, cross-asset mapping and scientific review remained open.
