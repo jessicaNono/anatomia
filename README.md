@@ -11,7 +11,9 @@
 
 ## Get started
 
-Use Node.js 22 and npm. The [`.nvmrc` file](.nvmrc) pins the exact Node version for use with nvm.
+**Planning to contribute?** [Fork Anatomia](https://github.com/jessicaNono/anatomia/fork), [push your branch to your fork](CONTRIBUTING.md#contribute-through-a-fork) and open a pull request against `main`. Direct pushes to the official repository require write access, even for new branches. [Already cloned the project? Use your existing branch.](CONTRIBUTING.md#push-an-existing-local-branch)
+
+To run the official version locally, use Node.js 22 and npm. The [`.nvmrc` file](.nvmrc) pins the exact Node version for use with nvm.
 
 ```sh
 git clone https://github.com/jessicaNono/anatomia.git
