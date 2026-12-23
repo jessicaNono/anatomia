@@ -115,11 +115,34 @@ const clickText = (scope, text) => `(() => {
 const ready = `document.querySelector(".viewer-canvas").dataset.sceneState === "ready"`;
 const label = `document.querySelector(".hover-tip[data-visible]")?.textContent ?? ""`;
 
+/** At the end of the mobile strip, the reference picker and browse button must remain separate tap targets. */
+async function checkAtlasStrip(page, width, height) {
+  const result = await page.evaluate(`(async () => {
+    await document.fonts.ready;
+    const strip = document.querySelector(".viewer-strip");
+    const picker = strip.querySelector(".exploration-reference-picker select");
+    const browse = strip.querySelector(".atlas-mobile-entry");
+    strip.scrollLeft = strip.scrollWidth;
+    const row = strip.getBoundingClientRect();
+    const a = picker.getBoundingClientRect(), b = browse.getBoundingClientRect();
+    const reachable = (element, box) => box.width >= 44 && box.height >= 44 &&
+      box.left >= row.left - 1 && box.right <= row.right + 1 &&
+      element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    return {
+      ok: reachable(picker, a) && reachable(browse, b) && a.right <= b.left &&
+        browse.scrollWidth <= browse.clientWidth && picker.scrollWidth <= picker.clientWidth,
+      picker: a.width, browse: b.width, gap: b.left - a.right,
+    };
+  })()`);
+  check(result.ok, `atlas controls ${width}x${height}: readable and reachable`, result);
+}
+
 /** With the details sheet open on a phone, the isolated organ's anchor and label stay visible and reachable. */
 async function checkSheet(send, width, height, organ = "Vessie") {
   const page = await openPage(send, width, height, true);
   const name = `sheet ${width}x${height} (${organ})`;
   await page.open();
+  await checkAtlasStrip(page, width, height);
   await page.until(clickText(".body-view-switch button", "Organes"), "Organes tab");
   await page.until(`${ready} && document.querySelector(".viewer-canvas").dataset.viewMode === "organs"`, "organs view");
   await page.evaluate(`document.querySelector(".mobile-panel-button").click()`);

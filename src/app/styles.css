@@ -454,9 +454,9 @@ a.primary-action { display: grid; place-items: center; padding: 8px; text-align:
   .body-view-switch button { flex: 1 1 auto; padding-inline: 5px; }
   .body-reference-select, .body-bones select { max-width: 100%; font-size: 1rem; }
   .viewer-strip .atlas-mobile-entry { display: inline-flex; align-items: center; }
-  .exploration-mode .atlas-mobile-entry { flex: 1 1 auto; justify-content: center; }
-  .exploration-mode .exploration-reference-picker { flex: 0 1 124px; }
-  .exploration-mode .exploration-reference-picker select { width: 100%; min-width: 0; }
+  /* Let the strip wrap or scroll instead of squeezing the picker and browse label together. */
+  .exploration-mode .atlas-mobile-entry { flex: 1 0 auto; justify-content: center; }
+  .exploration-mode .exploration-reference-picker { flex: none; }
   .exploration-mode .mobile-info-button { bottom: 17px; }
   .cell-marker { padding-inline: 8px; }
   .circulation-player { margin-top: 6px; padding: 6px; }
