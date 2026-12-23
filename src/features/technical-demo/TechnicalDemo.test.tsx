@@ -277,7 +277,7 @@ describe("anatomical MVP", () => {
     fireEvent.change(screen.getByLabelText("Langue"), { target: { value: "de" } });
     expect(screen.getByPlaceholderText("Struktur suchen")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Quiz" }));
-    expect(screen.getByText("Question 1 / 10")).toBeInTheDocument();
+    expect(screen.getByText("Frage 1 / 10")).toBeInTheDocument();
   });
 
   it("keeps the selected structure and visible controls in sync", async () => {
@@ -354,7 +354,7 @@ describe("anatomical MVP", () => {
     fireEvent.click(screen.getByRole("button", { name: "Isoler la sélection" }));
     expect(canvas).toHaveAttribute("data-isolated", "true");
     fireEvent.click(screen.getByRole("button", { name: "Retour au corps" }));
-    expect(screen.getByRole("heading", { level: 1, name: /Human anatomy/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /Anatomie humaine/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retour au corps" })).not.toBeInTheDocument();
   });
 

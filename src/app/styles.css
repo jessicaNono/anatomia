@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ink: #102c42;
   --muted: #647d8e;
   --blue: #116fa9;
@@ -11,6 +11,9 @@
   --tap-target: 44px;
   --control-text: .875rem;
   --focus-ring: #126a82;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
 }
 * { box-sizing: border-box; }
 html { min-width: 320px; background: #edf5f8; }
@@ -23,7 +26,7 @@ a { color: inherit; }
   touch-action: manipulation;
   transition: background-color var(--feedback-time) ease, border-color var(--feedback-time) ease,
     color var(--feedback-time) ease, box-shadow var(--feedback-time) ease,
-    filter var(--feedback-time) ease, scale var(--feedback-time) cubic-bezier(.2,.8,.2,1);
+    filter var(--feedback-time) ease, scale var(--feedback-time) var(--ease-out);
 }
 :where(button, select, summary, a[href]):is(:active, [data-touch-pressed]):not(:disabled, [aria-disabled="true"]) {
   --feedback-time: 65ms;
@@ -34,7 +37,7 @@ a { color: inherit; }
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   :where(button, select, summary, a[href]):hover:not(:active, :disabled, [data-touch-pressed], [aria-disabled="true"]) {
     filter: brightness(.965);
   }
@@ -45,7 +48,7 @@ a { color: inherit; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
-.laboratory-shell { height: 100svh; min-height: 520px; overflow: hidden; display: grid; grid-template-rows: 64px minmax(0, 1fr); background: linear-gradient(135deg, #fafcfd 0%, #eef7f9 54%, #e8f2f6 100%); }
+.laboratory-shell { height: 100svh; min-height: 520px; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 64px minmax(0, 1fr); background: linear-gradient(135deg, #fafcfd 0%, #eef7f9 54%, #e8f2f6 100%); }
 .topbar { display: flex; align-items: center; gap: clamp(10px, 1.6vw, 24px); padding: 0 clamp(12px, 1.7vw, 24px); border-bottom: 1px solid rgba(190, 210, 220, .78); background: rgba(255,255,255,.86); backdrop-filter: blur(18px); z-index: 20; }
 .brand { display: flex; align-items: center; gap: 10px; min-height: var(--tap-target); text-decoration: none; flex: none; }
 .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: white; font-weight: 750; background: linear-gradient(145deg, #1686c4, #18a9aa); box-shadow: 0 8px 22px rgba(22, 119, 184, .24); }
@@ -113,7 +116,8 @@ a { color: inherit; }
 .specimen-strip strong { margin-right: 3px; color: #315d73; font-weight: 780; }
 .specimen-strip .display-note { margin-left: auto; color: #8a7253; }
 .viewer-canvas { position: relative; min-height: 0; overflow: hidden; border: 1px solid rgba(190,213,223,.82); border-radius: 20px; background: radial-gradient(circle at 48% 38%, #fff 0%, #f3f9fb 42%, #e6f1f5 100%); box-shadow: 0 24px 58px rgba(42, 81, 101, .12), inset 0 1px 0 rgba(255,255,255,.95); }
-.viewer-canvas::before { content: ""; position: absolute; inset: 8% 17%; border: 1px solid rgba(38, 139, 161, .08); border-radius: 50%; box-shadow: 0 0 80px rgba(53, 163, 183, .05); pointer-events: none; }
+/* Faint plotting grid, as on the share image, fading out towards the edges. */
+.viewer-canvas::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(38,139,161,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(38,139,161,.07) 1px, transparent 1px); background-size: 32px 32px; background-position: center; mask-image: radial-gradient(ellipse at 50% 46%, #000 30%, transparent 78%); }
 .viewer-canvas canvas { position: relative; z-index: 1; display: block; width: 100% !important; height: 100% !important; touch-action: none; transition: opacity .3s ease; }
 .viewer-canvas[data-scene-state="loading"] canvas { opacity: .24; }
 .loading-card, .error-card { position: absolute; z-index: 4; top: 50%; left: 50%; display: grid; justify-items: center; width: min(340px, calc(100% - 36px)); padding: 24px; translate: -50% -50%; border: 1px solid rgba(207,223,230,.9); border-radius: 18px; background: rgba(255,255,255,.9); box-shadow: 0 16px 45px rgba(51,91,110,.12); text-align: center; backdrop-filter: blur(14px); }
@@ -169,11 +173,24 @@ a { color: inherit; }
   .topbar { gap: 12px; padding: 0 14px; }
   .brand { min-width: 0; }
   .brand small, .main-nav, .m0-badge { display: none; }
+  /*
+   * The details sheet gets its own grid row so the camera frames the model (and its label) above it. The row changes in
+   * one step, never interpolated: the WebGL canvas resizes once instead of re-rendering on every frame. Only the panel
+   * itself animates (transform). Opening reserves the row at once; closing waits for the sheet's 200 ms exit.
+   */
   .workspace {
     grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 0px;
-    transition: grid-template-rows .24s cubic-bezier(.2,.8,.2,1);
+    transition: grid-template-rows 0s linear 200ms;
   }
-  .workspace:has(.right-panel.panel-open) { grid-template-rows: minmax(0, 1fr) min(42svh, 360px); }
+  .workspace:has(.right-panel.panel-open) { grid-template-rows: minmax(0, 1fr) min(40svh, 340px); transition: none; }
+  /*
+   * With the sheet open, the title above the viewer repeats the sheet's own heading (same name, same Latin). Fold it
+   * so the model gets that height instead. It folds and unfolds on the same beat as the sheet's row (at once on open,
+   * after the 200 ms exit on close), so the canvas still resizes a single time each way. Folded rather than hidden:
+   * the h1 stays in the accessibility tree.
+   */
+  .viewer-title { max-height: 12rem; overflow: hidden; transition: max-height 0s linear 200ms, padding-bottom 0s linear 200ms; }
+  .workspace:has(.right-panel.panel-open) .viewer-title { max-height: 0; padding-bottom: 0; transition: none; }
   .left-panel, .right-panel { display: none; }
   .viewer-stage { padding: 12px; }
   .viewer-title { padding-bottom: 10px; gap: 8px; }
@@ -216,9 +233,9 @@ a { color: inherit; }
 .structure-list button:is(:active, [data-touch-pressed]), .body-bone-list button:is(:active, [data-touch-pressed]):not(:disabled) { background: #dceff4; border-color: #a4cbd7; }
 .structure-list button > span:first-child { width: 8px; height: 30px; border-radius: 99px; }
 .structure-list button > span:last-child { display: grid; gap: 3px; font-size: .95rem; line-height: 1.25; font-weight: 750; }
-.structure-list small { color: #506d7c; font-size: .8rem; font-weight: 500; }
+.structure-list small { color: #506d7c; font-size: .8rem; }
 .atlas-lab-entry { display: flex; justify-content: space-between; gap: 8px; align-items: center; min-height: var(--tap-target); margin-bottom: 12px; padding: 8px 10px; border: 1px solid #c8e1e9; border-radius: 10px; background: #edf8fa; color: #155d77; font-size: var(--control-text); font-weight: 750; text-decoration: none; }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .structure-list button[aria-pressed="false"]:hover:not(:active), .body-bone-list button[aria-pressed="false"]:hover:not(:active, :disabled) {
     background: #f0f8fa;
     border-color: #d0e4eb;
@@ -248,6 +265,20 @@ a.primary-action { display: grid; place-items: center; padding: 8px; text-align:
 .part-tools select, .part-tools button { padding: 4px 9px; border: 1px solid #c7dbe3; border-radius: 9px; background: #fff; color: #174f68; font-size: var(--control-text); font-weight: 700; cursor: pointer; }
 .part-tools select { max-width: min(45vw, 230px); }
 .part-tools button[aria-pressed="true"] { background: #14617a; color: white; }
+/*
+ * The camera tools (left) and part tools (right) share the viewer's top edge. The viewer, not the window, decides when
+ * they collide (its width depends on panels), so it is a size container: when narrow, the part tools drop below the
+ * camera row instead of overlapping it, and never extend past the viewer.
+ */
+.viewer-canvas { container: viewer / inline-size; }
+.part-tools { max-width: calc(100% - 24px); flex-wrap: wrap; justify-content: flex-end; }
+.part-tools select { min-width: 0; }
+@container viewer (max-width: 520px) {
+  /* Scoped to the viewer so it outranks the phone breakpoint's column layout. */
+  .viewer-canvas .part-tools { top: calc(9px + var(--tap-target) + 6px); right: 9px; left: 9px; max-width: none; flex-direction: row; flex-wrap: nowrap; align-items: center; }
+  .viewer-canvas .part-tools label { flex: 1 1 0; min-width: 0; }
+  .viewer-canvas .part-tools select { width: 100%; max-width: none; }
+}
 .heart-player { position: absolute; z-index: 4; right: 14px; bottom: 58px; left: 14px; display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: auto; }
 .heart-player button, .heart-player label { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap-target); padding: 0 12px; border: 1px solid #c9dfe6; border-radius: 10px; color: #315f74; background: rgba(255,255,255,.9); font-size: var(--control-text); font-weight: 750; }
 .heart-player button { cursor: pointer; }
@@ -302,6 +333,7 @@ a.primary-action { display: grid; place-items: center; padding: 8px; text-align:
 .body-bone-list button { display: grid; width: 100%; gap: 2px; min-height: 50px; border: 1px solid transparent; border-radius: 7px; padding: 8px; text-align: left; background: transparent; color: var(--ink); font-size: var(--control-text); font-weight: 680; cursor: pointer; }
 .body-bone-list button[aria-pressed="true"] { background: #e1f1f3; color: #0c535b; border-color: #a9cdce; }
 .body-bone-list small, .body-bones > p { font-size: .8rem; color: #506d7c; }
+.body-bone-list small, .structure-list small { font-weight: 450; font-variant-numeric: tabular-nums; letter-spacing: .005em; }
 .body-bones > p { margin: 0; }
 .body-profile { margin-bottom: 16px; }
 .body-profile h2 { font-size: 1.15rem; margin: 0 0 12px; }
@@ -384,7 +416,10 @@ a.primary-action { display: grid; place-items: center; padding: 8px; text-align:
   .mobile-info-button.profile-trigger { width: auto; padding: 0 13px; border-radius: 11px; font-size: var(--control-text); font-weight: 740; }
   .mobile-info-button[aria-expanded="true"] { background: #0d556f; box-shadow: inset 0 0 0 2px #b1dbeb; }
   .circulation-mode .viewer-info-button { position: absolute; top: 10px; right: 10px; bottom: auto; width: 44px; height: 44px; }
-  .right-panel { position: fixed; z-index: 30; top: 64px; right: 0; bottom: 0; display: flex; width: min(86vw, 340px); transform: translateX(105%); visibility: hidden; background: #fcfefe; box-shadow: -8px 5px 35px #234d6420; transition: transform .24s cubic-bezier(.2,.8,.2,1), visibility .24s; }
+  .right-panel { position: fixed; z-index: 30; top: 64px; right: 0; bottom: 0; display: flex; width: min(86vw, 340px); transform: translateX(105%); visibility: hidden; background: #fcfefe; box-shadow: -8px 5px 35px #234d6420; }
+  /* Drawers: open slower on the iOS drawer curve, close faster; visibility flips only once the exit has finished. */
+  .left-panel, .right-panel { transition: transform 200ms var(--ease-out), visibility 0s linear 200ms; }
+  .left-panel.panel-open, .right-panel.panel-open { transition: transform 320ms var(--ease-drawer), visibility 0s; }
   .right-panel.panel-open { transform: none; visibility: visible; }
   .panel-close { display: grid; place-items: center; flex: none; align-self: flex-end; width: var(--tap-target); height: var(--tap-target); margin: 6px 8px 0; border: 1px solid #d5e4ea; border-radius: 50%; color: var(--ink); background: #edf5f7; font-size: 1.45rem; line-height: 1; cursor: pointer; }
   .details-content { padding-top: 4px; }
@@ -397,14 +432,11 @@ a.primary-action { display: grid; place-items: center; padding: 8px; text-align:
   .mobile-panel-button { display: block; flex: none; width: var(--tap-target); height: var(--tap-target); border-radius: 10px; font-size: 1.15rem; }
   .mobile-panel-button[aria-expanded="true"] { color: #145970; background: #dceff4; border-color: #a4cbd7; }
   .right-panel {
-    position: relative; grid-row: 2; inset: auto; width: 100%; min-height: 0;
+    position: relative; z-index: 30; grid-row: 2; inset: auto; width: 100%; height: auto; min-height: 0;
     transform: translateY(105%); border: 1px solid #bdd6e0; border-bottom: 0;
     border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px #234d6433;
   }
-  .panel-close { position: absolute; z-index: 1; top: 8px; right: 8px; margin: 0; }
-  .details-content { padding-top: 15px; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
-  .details-content :is(.structure-card, .body-profile) > :is(h2, .section-kicker) { padding-inline-end: var(--tap-target); }
-  .left-panel { position: fixed; z-index: 30; top: 60px; left: 0; bottom: 0; display: block; width: min(88vw, 340px); transform: translateX(-105%); visibility: hidden; background: #fcfefe; box-shadow: 8px 5px 35px #234d6420; transition: transform .24s cubic-bezier(.2,.8,.2,1), visibility .24s; }
+  .left-panel { position: fixed; z-index: 30; top: 60px; left: 0; bottom: 0; display: block; width: min(88vw, 340px); transform: translateX(-105%); visibility: hidden; background: #fcfefe; box-shadow: 8px 5px 35px #234d6420; }
   .left-panel.panel-open { transform: translateX(0); visibility: visible; }
   .heart-mode .mobile-info-button { bottom: 96px; }
   .topbar-meta { gap: 5px; }
@@ -425,42 +457,48 @@ a.primary-action { display: grid; place-items: center; padding: 8px; text-align:
   .exploration-mode .atlas-mobile-entry { flex: 1 1 auto; justify-content: center; }
   .exploration-mode .exploration-reference-picker { flex: 0 1 124px; }
   .exploration-mode .exploration-reference-picker select { width: 100%; min-width: 0; }
-  .workspace.exploration-mode:has(.right-panel.panel-open) { grid-template-rows: minmax(0, 1fr) 0px; }
-  .exploration-mode .right-panel { position: fixed; inset: auto 0 0; height: min(45svh, 370px); }
   .exploration-mode .mobile-info-button { bottom: 17px; }
   .cell-marker { padding-inline: 8px; }
   .circulation-player { margin-top: 6px; padding: 6px; }
   .circulation-controls :is(button, select) { padding-inline: 6px; }
   .circulation-mode .viewer-canvas { --camera-toolbar-space: 54px; padding-block-start: var(--camera-toolbar-space); }
   .circulation-mode .scene-annotation { inset-block-start: var(--camera-toolbar-space); }
-  .workspace.circulation-mode:has(.right-panel.panel-open) { grid-template-rows: minmax(0, 1fr) 0px; }
-  .circulation-mode .right-panel { position: fixed; inset: auto 0 0; height: min(45svh, 370px); }
 }
 
 @media (max-width: 1360px) {
   .topbar-meta:has(.donation-link) .m0-badge { display: none; }
 }
 
-@media (min-width: 761px) and (max-width: 1140px) {
-  .topbar, .topbar-meta { gap: 7px; }
-  .brand small { display: none; }
-  .main-nav { flex: 1; min-width: 0; }
-  .main-nav :is(button, a) { padding-inline: 5px; }
-  .return-button { max-width: 112px; }
-}
 
+/*
+ * With the sheet open the viewer is short, so the camera toolbar gets its own band and the model is framed below it:
+ * no anchor can end up under a button. The band goes on the same beat as the sheet's row (200 ms after closing), so
+ * the canvas still resizes once.
+ */
 @media (max-width: 760px) {
-  .donation-link { padding-inline: 8px; }
-  .donation-label, .donation-arrow { display: none; }
-  .donation-short { display: inline; }
-}
-
-@media (max-width: 760px) and (min-height: 700px) {
+  .viewer-canvas { transition: padding-block-start 0s linear 200ms; }
+  .scene-annotation { transition: inset-block-start 0s linear 200ms; }
   .workspace:not(.organ-mode):has(.right-panel.panel-open) .viewer-canvas {
     --camera-toolbar-space: 54px;
     padding-block-start: var(--camera-toolbar-space);
   }
   .viewer-canvas .scene-annotation { inset-block-start: var(--camera-toolbar-space, 0px); }
+  .workspace:has(.right-panel.panel-open) :is(.viewer-canvas, .scene-annotation),
+  .circulation-mode :is(.viewer-canvas, .scene-annotation) { transition: none; }
+}
+
+/*
+ * Short or narrow phones need a single scrolling row. At 320px wide the controls otherwise wrap to four rows
+ * even above 760px tall, clipping the organ label. Keep the row stable when the details sheet opens.
+ */
+@media (max-width: 360px), (max-width: 760px) and (max-height: 760px) {
+  .viewer-strip { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .viewer-strip::-webkit-scrollbar { display: none; }
+  .viewer-strip > *, .body-presentation > * { flex: none; }
+  .body-view-switch { flex-wrap: nowrap; width: auto; }
+  .body-view-switch button { padding-inline: 10px; white-space: nowrap; }
+  /* The scroll box clips outside outlines. */
+  .viewer-strip :focus-visible { outline-offset: -2px; }
 }
 
 @media (max-width: 460px) {
@@ -476,10 +514,703 @@ a.primary-action { display: grid; place-items: center; padding: 8px; text-align:
   .body-reference-select, .atlas-bones-toggle { padding-inline: 7px; }
 }
 
-@media (max-width: 360px) {
-  .topbar .return-button { max-width: 104px; }
+@media (prefers-reduced-motion: reduce) {
+  .workspace, .left-panel, .right-panel, .viewer-title, .viewer-canvas, .scene-annotation, .viewer-canvas canvas { transition: none; }
 }
 
+/* Status pill: useful while loading or failing, clutter once the model is ready. */
+.scene-status { transition: opacity 200ms ease, filter 200ms ease, visibility 0s; }
+.scene-status.ready { opacity: 0; filter: blur(2px); visibility: hidden; transition: opacity 300ms ease 1.4s, filter 300ms ease 1.4s, visibility 0s linear 1.7s; }
+
+/* Gesture hints step aside once the visitor has rotated or zoomed. */
+.viewer-tools { transition: opacity 200ms var(--ease-out), translate 200ms var(--ease-out); }
+.viewer-tools.hints-done { opacity: 0; translate: 0 6px; }
+
+.error-card strong { color: var(--ink); }
+
 @media (prefers-reduced-motion: reduce) {
-  .workspace, .left-panel, .right-panel, .viewer-canvas canvas { transition: none; }
+  .scene-status, .scene-status.ready { filter: none; transition-property: opacity, visibility; }
+  .viewer-tools { transition: opacity 200ms ease; }
+  .viewer-tools.hints-done { translate: none; }
 }
+
+/* Mode switcher: a single pill slides to the active mode. Until it has measured itself, buttons keep their own active style. */
+.body-view-switch { position: relative; isolation: isolate; }
+.body-view-indicator {
+  position: absolute; z-index: -1; top: 0; left: 0; width: 0; height: 0; opacity: 0; pointer-events: none;
+  border: 1px solid #9ec7d5; border-radius: 8px; background: white; box-shadow: 0 2px 6px #164c6416;
+}
+.body-view-switch[data-indicator] .body-view-indicator {
+  opacity: 1;
+  transition: translate 260ms var(--ease-out), width 260ms var(--ease-out), height 260ms var(--ease-out);
+}
+.body-view-switch[data-indicator] button[aria-pressed="true"] { border-color: transparent; background: transparent; box-shadow: none; }
+
+/* Exploration filters read as one segmented choice and stay on a single row. */
+.exploration-filters .body-bone-actions {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px;
+  border: 1px solid #d0e3e9; border-radius: 10px; background: #e7f2f5;
+}
+.exploration-filters .body-bone-actions button { min-width: 0; padding-inline: 6px; border-color: transparent; background: transparent; line-height: 1.2; text-wrap: balance; }
+.exploration-filters .body-bone-actions button[aria-pressed="true"] { border-color: #9ec7d5; background: white; }
+
+/* Learning dialog: the backdrop fades, the card settles in from slightly smaller. Modals stay centred. */
+.learning-modal { transition: opacity 200ms ease; }
+.learning-card { transition: opacity 200ms var(--ease-out), scale 200ms var(--ease-out); }
+.learning-card:focus { outline: none; }
+@starting-style {
+  .learning-modal { opacity: 0; }
+  .learning-card { opacity: 0; scale: .96; }
+}
+/* Each new step blurs in, so question changes read as one continuous card. */
+.learning-step { transition: opacity 220ms ease, filter 220ms ease, translate 220ms var(--ease-out); }
+@starting-style { .learning-step { opacity: 0; filter: blur(2px); translate: 0 4px; } }
+
+.quiz-progress { height: 3px; margin: 4px 48px 14px 0; overflow: hidden; border-radius: 99px; background: #e3eff3; }
+.quiz-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--blue), var(--turquoise)); transform-origin: 0 50%; transition: scale 400ms var(--ease-out); }
+.quiz-options button { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 200ms ease, scale 160ms var(--ease-out); }
+.quiz-options[data-answered] button { cursor: default; }
+.quiz-options button[data-verdict="correct"] { border-color: #20a78f; background: #e6f6f1; color: #0d5c4d; }
+.quiz-options button[data-verdict="correct"]::after { content: " ✓"; font-weight: 750; }
+.quiz-options button[data-verdict="wrong"] { border-color: #d15e6e; background: #fbecee; color: #8d293a; }
+.quiz-options button[data-verdict="idle"] { opacity: .5; }
+.quiz-verdict { min-height: 1.6em; margin: 12px 0 0; font-size: var(--control-text); font-weight: 650; }
+.quiz-verdict + .modal-actions { margin-top: 14px; }
+/* Headings receive focus between steps so keyboard users stay in the dialog; they are not controls, so no ring. */
+.learning-card h2[tabindex="-1"]:focus { outline: none; }
+.modal-actions button:is(:disabled, [aria-disabled="true"]) { opacity: .45; cursor: default; }
+.quiz-options:has([data-verdict="wrong"]) + .quiz-verdict { color: #8d293a; }
+.quiz-options:has([data-verdict]):not(:has([data-verdict="wrong"])) + .quiz-verdict { color: #0d5c4d; }
+
+@media (prefers-reduced-motion: reduce) {
+  .body-view-switch[data-indicator] .body-view-indicator { transition: none; }
+  .learning-card { transition: opacity 200ms ease; }
+  .learning-step { transition: opacity 200ms ease; }
+  @starting-style {
+    .learning-card { scale: 1; }
+    .learning-step { filter: none; translate: none; }
+  }
+}
+
+/* ── Step 3 · "modern anatomical plate" identity ─────────────────────────── */
+:root { --display: var(--font-display), "Instrument Serif", Georgia, serif; --engrave: #14617a; }
+
+/* Serif display face for names (refined in the v2 layer below). */
+.viewer-title h1 { font-family: var(--display); font-size: 2rem; font-weight: 400; line-height: 1.05; letter-spacing: -.012em; }
+.viewer-title h1 i { font-family: var(--display); font-size: 1.15rem; font-style: italic; }
+.structure-card h2, .learning-card h2 { font-family: var(--display); font-weight: 400; letter-spacing: -.01em; }
+.structure-card h2 { font-size: 2rem; line-height: 1.05; }
+.learning-card h2 { font-size: 1.85rem; line-height: 1.12; }
+.latin-name { font-family: var(--display); font-size: 1.05rem; }
+
+/* Plate number, set like a caption in a printed atlas. */
+.viewer-kicker { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+.viewer-kicker > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plate-tag { flex: none; padding-right: 9px; border-right: 1px solid var(--line); color: var(--turquoise); font-family: var(--display); font-size: 1rem; font-style: italic; font-weight: 400; line-height: 1; }
+
+/* Instrument dial behind the specimen. Hairlines only, so it never competes with the anatomy. */
+.camera-dial { position: absolute; inset: 4% 4% 7%; z-index: 0; width: 92%; height: 89%; pointer-events: none; overflow: visible; }
+.dial-ring { fill: none; stroke: rgba(38,139,161,.16); stroke-width: .35; vector-effect: non-scaling-stroke; }
+.dial-ring-inner { stroke: rgba(38,139,161,.08); }
+.dial-tick { stroke: rgba(38,139,161,.22); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.dial-tick.major { stroke: rgba(20,97,122,.42); }
+.dial-index { fill: var(--turquoise); }
+.dial-readout { fill: #3f7488; font-family: var(--font-sans), sans-serif; font-size: 5.2px; font-weight: 650; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.dial-mark { fill: rgba(20,97,122,.55); font-family: var(--display); font-size: 5.6px; font-style: italic; }
+.viewer-canvas[data-scene-state="loading"] .camera-dial { opacity: .45; }
+.camera-dial { transition: opacity 300ms ease; }
+
+/* Scan line for the one-time reveal; WAAPI drives it, it stays invisible otherwise. */
+.scan-line {
+  position: absolute; z-index: 3; top: 0; right: 6%; left: 6%; height: 2px; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(21,157,159,.9) 18%, #6fe0dc 50%, rgba(21,157,159,.9) 82%, transparent);
+  box-shadow: 0 0 18px 2px rgba(21,157,159,.45);
+}
+
+/* Leader lines drawn like an engraving: a hairline, an open anchor ring, a serif name. */
+.annotation-line { height: 1.25px; background: var(--engrave); opacity: .85; }
+.annotation-anchor { width: 11px; height: 11px; border: 1.5px solid var(--engrave); background: white; box-shadow: 0 0 0 3px rgba(255,255,255,.7); translate: calc(var(--anchor-x) - 5.5px) calc(var(--anchor-y) - 5.5px); }
+.anatomy-label { border-color: rgba(20,97,122,.35); font-family: var(--display); font-size: 1.05rem; font-weight: 400; line-height: 1.1; box-shadow: 0 6px 18px #1e536418; }
+.anatomy-label small { font-family: var(--font-sans), sans-serif; font-size: .72rem; font-variant-numeric: tabular-nums; }
+.cell-marker { font-size: 1rem; }
+
+/* Welcome card: the atlas's front page. */
+.atlas-welcome h2 { margin-top: 10px; font-size: 2.15rem; }
+.atlas-welcome-lead { margin: 10px 0 14px; color: #35566a; font-size: .92rem; line-height: 1.55; }
+.atlas-stats { display: flex; gap: 22px; margin: 0 0 14px; }
+.atlas-stats div { display: grid; gap: 1px; }
+.atlas-stats dd { margin: 0; color: var(--ink); font-family: var(--display); font-size: 1.85rem; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.atlas-stats dt { color: #526e7f; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.atlas-starts { padding: 16px 0 4px; border-bottom: 1px solid var(--line); }
+.atlas-starts ul { display: grid; gap: 6px; margin: 10px 0 12px; padding: 0; list-style: none; }
+.atlas-starts button {
+  display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 11px; align-items: center; width: 100%; padding: 9px 12px;
+  border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: white; text-align: left; cursor: pointer;
+}
+.atlas-starts i { width: 10px; height: 10px; border-radius: 50%; background: var(--start-tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--start-tone) 16%, transparent); }
+.atlas-starts button > span { display: grid; gap: 1px; font-family: var(--display); font-size: 1.2rem; line-height: 1.15; }
+.atlas-starts small { color: var(--muted); font-family: var(--font-sans), sans-serif; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.atlas-starts b { color: #7c98a6; font-weight: 500; transition: translate 200ms var(--ease-out), color 160ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .atlas-starts button:hover { border-color: #b5d7e2; }
+  .atlas-starts button:hover b { color: var(--turquoise); translate: 3px 0; }
+}
+
+@media (max-width: 760px) {
+  .viewer-title h1 { font-size: 1.55rem; }
+  .structure-card h2, .atlas-welcome h2 { font-size: 1.7rem; }
+  .plate-tag { font-size: .92rem; padding-right: 7px; }
+  .camera-dial { inset: 6% 2% 8%; width: 96%; height: 86%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas-starts b { transition: color 160ms ease; }
+  .atlas-starts button:hover b { translate: none; }
+}
+
+/* ── Step 4 · list ↔ model linking. Hover is high-frequency, so nothing here animates. ── */
+.body-bone-list button[data-linked], .atlas-starts button[data-linked] {
+  border-color: rgba(21,157,159,.45); background: #e6f6f5;
+  box-shadow: inset 3px 0 0 var(--turquoise);
+}
+.body-bone-list button[data-linked][aria-pressed="true"] { background: #d9f0ef; }
+
+/* Name of the structure under a resting mouse, following the cursor inside the viewer. */
+.hover-tip {
+  position: absolute; z-index: 5; top: 0; left: 0; max-width: 220px; padding: 5px 9px; pointer-events: none; visibility: hidden;
+  border: 1px solid rgba(20,97,122,.25); border-radius: 8px; color: #174f68; background: rgba(255,255,255,.94);
+  box-shadow: 0 6px 18px #1e536420; font-family: var(--display); font-size: 1.02rem; line-height: 1.15; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; backdrop-filter: blur(8px);
+}
+.hover-tip[data-visible] { visibility: visible; }
+@media not ((hover: hover) and (pointer: fine)) { .hover-tip { display: none; } }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   Anatomia v2 · "Paper & lightbox"
+   The interface is a printed atlas page (warm paper, ink, hairlines, Fraunces names, mono identifiers).
+   The viewer is a dark lightbox in which the specimen is lit. This layer overrides everything above.
+   ═════════════════════════════════════════════════════════════════════════════ */
+:root {
+  --paper: #f4efe6;
+  --paper-raised: #faf7f1;
+  --card: #fffdf9;
+  --ink: #16222b;
+  --ink-2: #3a4750;
+  --muted: #7a7569;
+  --hair: #e3dccd;
+  --hair-strong: #d1c6b1;
+  --accent: #0f6a6b;
+  --accent-soft: #e1ede8;
+  --vermilion: #c2482d;
+  --line: var(--hair);
+  --blue: var(--accent);
+  --turquoise: #1a9e98;
+  --focus-ring: var(--accent);
+  --display: var(--font-display), "Iowan Old Style", Georgia, serif;
+  --mono: var(--font-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --engrave: #8fe0d8;
+  --chamber-text: #dbe8eb;
+  --chamber-muted: rgba(219,232,235,.62);
+  --chamber-glass: rgba(14,24,30,.66);
+  --chamber-edge: rgba(200,230,238,.15);
+  --lift: 0 1px 2px rgba(22,34,43,.07), 0 4px 12px rgba(22,34,43,.05);
+  --pop: 0 22px 50px -12px rgba(22,34,43,.24), 0 3px 8px rgba(22,34,43,.06);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  color: var(--ink);
+}
+html, body { background: var(--paper); }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: #f2d6b8; color: var(--ink); }
+
+/* Paper, with a whisper of grain. */
+.laboratory-shell {
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .13 0 0 0 0 .17 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── Type roles ─────────────────────────────────────────────────────────────── */
+.section-kicker, .panel-heading span, .viewer-kicker > span, .atlas-stats dt, .m0-badge, .scene-status, .info-block dt {
+  font-family: var(--mono); font-size: .66rem; font-weight: 500; letter-spacing: .13em; text-transform: uppercase; color: var(--muted);
+}
+.viewer-title h1, .structure-card h2, .learning-card h2, .panel-heading strong, .brand strong, .atlas-stats dd {
+  font-family: var(--display); font-optical-sizing: auto; font-variation-settings: "SOFT" 40; color: var(--ink);
+}
+.body-bone-list small, .structure-list small, .anatomy-label small, .atlas-starts small, .info-block dd, .atlas-identifiers, .body-measurements, .specimen-strip {
+  font-family: var(--mono); letter-spacing: .01em;
+}
+
+/* ── Top bar ────────────────────────────────────────────────────────────────── */
+.laboratory-shell { grid-template-rows: 62px minmax(0, 1fr); }
+.topbar { border-bottom: 1px solid var(--hair); background: color-mix(in srgb, var(--paper) 84%, transparent); backdrop-filter: blur(14px) saturate(1.15); }
+.brand { gap: 11px; }
+.brand-mark { width: 34px; height: 34px; border-radius: 50%; color: var(--paper); background: var(--ink); box-shadow: 0 4px 12px rgba(22,34,43,.22); }
+.brand-mark svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.15; stroke-linecap: round; }
+.brand-mark-inner { stroke-opacity: .4; }
+.brand-mark-dot { fill: #e2775a; stroke: none; }
+.brand strong { font-size: 1.36rem; font-weight: 500; letter-spacing: -.015em; line-height: 1; }
+.brand small { margin-top: 4px; color: var(--muted); font-family: var(--mono); font-size: .6rem; letter-spacing: .16em; }
+.main-nav { gap: 2px; }
+.main-nav :is(button, a) { position: relative; padding-inline: 11px; border-radius: 9px; color: var(--ink-2); font-size: .875rem; font-weight: 500; background: transparent; }
+.main-nav button:is(.nav-active, [aria-expanded="true"]) { color: var(--ink); font-weight: 600; background: transparent; }
+.main-nav button:is(.nav-active, [aria-expanded="true"])::after {
+  content: ""; position: absolute; right: 11px; bottom: 7px; left: 11px; height: 1.5px; border-radius: 2px; background: var(--vermilion);
+}
+.main-nav a { color: var(--ink-2); font-weight: 500; }
+.main-nav a::after { content: "↗"; margin-left: 4px; color: var(--muted); font-size: .78em; }
+@media (hover: hover) and (pointer: fine) { .main-nav :is(button, a):hover { background: rgba(22,34,43,.05); } }
+.m0-badge { padding: 6px 10px; border: 1px solid var(--hair-strong); border-radius: 99px; background: transparent; font-size: .6rem; }
+.return-button { border: 1px solid var(--hair-strong); border-radius: 10px; color: var(--ink); background: var(--card); font-weight: 550; box-shadow: var(--lift); }
+.fullscreen-button, .mobile-panel-button { border: 1px solid var(--hair); border-radius: 11px; color: var(--ink); background: var(--card); }
+.donation-link { border-color: #e4cd97; border-radius: 10px; color: #5c4210; background: #f7e8c6; font-weight: 600; }
+
+/* ── Side panels ────────────────────────────────────────────────────────────── */
+.left-panel, .right-panel { border-color: var(--hair); background: color-mix(in srgb, var(--paper-raised) 90%, transparent); }
+.left-panel { padding: 20px 14px 14px; }
+.details-content { padding: 22px 20px; }
+.panel-heading { gap: 6px; padding: 0 4px 14px; }
+.panel-heading strong { font-size: 1.5rem; font-weight: 450; letter-spacing: -.015em; line-height: 1.08; }
+.panel-heading small, .body-bones .panel-heading small { color: var(--muted); font-family: var(--mono); font-size: .7rem; letter-spacing: .02em; }
+.search-field input {
+  padding-left: 38px; border: 1px solid var(--hair); border-radius: 12px; color: var(--ink); background-color: var(--card); font-size: .95rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='7' cy='7' r='4.75' fill='none' stroke='%237a7569' stroke-width='1.4'/%3E%3Cpath d='m10.5 10.5 3 3' stroke='%237a7569' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 13px center; background-size: 15px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.search-field input::placeholder { color: #9e988b; }
+.search-field input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+
+/* Rows: names in Geist, identifiers in mono, the open row gets an ink spine. */
+.body-bone-list { padding: 0; border: 0; background: transparent; }
+.body-bone-list button, .structure-list button { min-height: 50px; padding: 8px 11px; border-radius: 10px; color: var(--ink); font-size: .9rem; font-weight: 550; }
+.body-bone-list small, .structure-list small { color: var(--muted); font-size: .68rem; font-weight: 400; }
+.body-bone-list button[aria-pressed="true"], .structure-list button[aria-pressed="true"] {
+  border-color: var(--hair-strong); color: var(--ink); background: var(--card); box-shadow: var(--lift), inset 2px 0 0 var(--ink);
+}
+.structure-list button:is(:active, [data-touch-pressed]), .body-bone-list button:is(:active, [data-touch-pressed]):not(:disabled) { border-color: transparent; background: rgba(22,34,43,.07); }
+@media (hover: hover) and (pointer: fine) {
+  .structure-list button[aria-pressed="false"]:hover:not(:active), .body-bone-list button[aria-pressed="false"]:hover:not(:active, :disabled),
+  .body-bone-list button:not([aria-pressed]):hover:not(:active, :disabled) { border-color: transparent; background: rgba(22,34,43,.045); }
+}
+.body-bone-list button[data-linked], .atlas-starts button[data-linked] {
+  border-color: rgba(15,106,107,.3); background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent);
+}
+.body-bone-list button[data-linked][aria-pressed="true"] { background: #d6e8e1; }
+.scope-note-static { border-color: var(--hair); color: var(--muted); background: var(--card); }
+
+/* ── Controls ───────────────────────────────────────────────────────────────── */
+.body-reference-select, .atlas-bones-toggle, .body-bones select, .body-bone-actions button, .body-profile input, .atlas-bones-status button,
+.circulation-controls :is(button, select), .system-layer-picker select, .language-button, .cell-shortcut, .atlas-open-entry, .atlas-lab-entry,
+.action-grid button, .system-tabs button, .part-tools select {
+  border: 1px solid var(--hair); border-radius: 10px; color: var(--ink); background-color: var(--card); font-weight: 550;
+}
+.body-bone-actions button:disabled, .action-grid button:disabled { opacity: .45; }
+
+/* Toggles say they are toggles: a small ring that fills when on. */
+:is(.atlas-actions, .body-bones > .body-bone-actions, .system-info .body-bone-actions) button[aria-pressed], .atlas-bones-toggle[aria-pressed], .action-grid button[aria-pressed] {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+:is(.atlas-actions, .body-bones > .body-bone-actions, .system-info .body-bone-actions) button[aria-pressed]::before, .atlas-bones-toggle[aria-pressed]::before, .action-grid button[aria-pressed]::before {
+  content: ""; flex: none; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; opacity: .55;
+  transition: background-color 160ms ease, opacity 160ms ease;
+}
+:is(.atlas-actions, .body-bones > .body-bone-actions, .system-info .body-bone-actions) button[aria-pressed="true"], .atlas-bones-toggle[aria-pressed="true"], .action-grid button[aria-pressed="true"], .action-grid button.active {
+  border-color: rgba(15,106,107,.35); color: var(--accent); background: var(--accent-soft); box-shadow: none;
+}
+:is(.atlas-actions, .body-bones > .body-bone-actions, .system-info .body-bone-actions) button[aria-pressed="true"]::before, .atlas-bones-toggle[aria-pressed="true"]::before, .action-grid button[aria-pressed="true"]::before {
+  background: currentColor; opacity: 1;
+}
+
+/* Primary actions in ink. */
+.primary-action, .body-bone-actions .body-apply, .modal-actions button:last-child, .circulation-controls .circulation-play {
+  border: 1px solid var(--ink); color: var(--paper); background: var(--ink); box-shadow: 0 8px 18px -6px rgba(22,34,43,.45);
+}
+.primary-action { border-radius: 12px; font-weight: 600; }
+.cell-shortcut, .atlas-open-entry, .atlas-lab-entry { border-radius: 12px; }
+
+/* Segmented controls on a recessed track. */
+.body-view-switch, .exploration-filters .body-bone-actions { padding: 3px; border: 1px solid transparent; border-radius: 12px; background: rgba(22,34,43,.06); }
+.body-view-switch button, .exploration-filters .body-bone-actions button { border-color: transparent; border-radius: 9px; color: var(--ink-2); background: transparent; font-weight: 550; }
+.body-view-switch button[aria-pressed="true"], .exploration-filters .body-bone-actions button[aria-pressed="true"] { color: var(--ink); }
+.body-view-switch:not([data-indicator]) button[aria-pressed="true"], .exploration-filters .body-bone-actions button[aria-pressed="true"] {
+  border-color: var(--hair); background: var(--card); box-shadow: var(--lift);
+}
+.body-view-indicator { border: 1px solid var(--hair); border-radius: 9px; background: var(--card); box-shadow: var(--lift); }
+.system-tabs button { border-radius: 99px; color: var(--ink-2); }
+.system-tabs button[aria-pressed="true"] { border-color: var(--ink); color: var(--paper); background: var(--ink); }
+
+/* ── Dropdowns ──────────────────────────────────────────────────────────────── */
+:is(.laboratory-shell, .brain-lab) select { appearance: none; padding-right: 32px; background-image: none; cursor: pointer; }
+/* Without customizable select: a drawn chevron on the trigger, native list. */
+@supports not (appearance: base-select) {
+  :is(.laboratory-shell, .brain-lab) select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%236b6a62' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; background-size: 11px; }
+  .laboratory-shell .part-tools select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23cfe0e4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+}
+@supports (appearance: base-select) {
+  :is(.laboratory-shell, .brain-lab) select, :is(.laboratory-shell, .brain-lab) select::picker(select) { appearance: base-select; }
+  :is(.laboratory-shell, .brain-lab) select { display: inline-flex; align-items: center; gap: 8px; padding-right: 12px; }
+  :is(.laboratory-shell, .brain-lab) select::picker-icon {
+    content: ""; width: 11px; height: 11px; margin-inline-start: auto; background: currentColor; opacity: .6;
+    mask: var(--chevron) center / contain no-repeat; transition: rotate 200ms var(--ease-out);
+  }
+  :is(.laboratory-shell, .brain-lab) select:open::picker-icon { rotate: 180deg; }
+  /* The list grows from its trigger, quickly on the way out. */
+  :is(.laboratory-shell, .brain-lab) select::picker(select) {
+    min-width: anchor-size(width); max-height: min(360px, 60svh); margin-block: 6px; padding: 5px;
+    border: 1px solid var(--hair-strong); border-radius: 13px; color: var(--ink); background: var(--card); box-shadow: var(--pop);
+    transform-origin: top center; opacity: 0; scale: .96; translate: 0 -4px;
+    transition: opacity 120ms ease, scale 120ms var(--ease-out), translate 120ms var(--ease-out), display 120ms allow-discrete, overlay 120ms allow-discrete;
+  }
+  :is(.laboratory-shell, .brain-lab) select:open::picker(select) {
+    opacity: 1; scale: 1; translate: 0;
+    transition-duration: 180ms;
+  }
+  @starting-style { :is(.laboratory-shell, .brain-lab) select:open::picker(select) { opacity: 0; scale: .96; translate: 0 -4px; } }
+  :is(.laboratory-shell, .brain-lab) select option {
+    display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 7px 10px; border-radius: 8px;
+    color: var(--ink); font-size: .9rem; font-weight: 500; cursor: pointer;
+  }
+  :is(.laboratory-shell, .brain-lab) select option::checkmark { order: 1; margin-inline-start: auto; color: var(--accent); font-weight: 700; }
+  :is(.laboratory-shell, .brain-lab) select option:is(:hover, :focus-visible) { outline: none; background: rgba(22,34,43,.06); }
+  :is(.laboratory-shell, .brain-lab) select option:checked { font-weight: 650; }
+  :is(.laboratory-shell, .brain-lab) select optgroup { padding-top: 6px; color: var(--muted); font-family: var(--mono); font-size: .66rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+  :is(.laboratory-shell, .brain-lab) select optgroup option { font-family: var(--font-sans), sans-serif; letter-spacing: 0; text-transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.laboratory-shell, .brain-lab) select::picker(select), :is(.laboratory-shell, .brain-lab) select:open::picker(select) { scale: 1; translate: 0; }
+    @starting-style { :is(.laboratory-shell, .brain-lab) select:open::picker(select) { scale: 1; translate: 0; } }
+    :is(.laboratory-shell, .brain-lab) select::picker-icon { transition: none; }
+  }
+}
+.language-button { width: auto; min-width: 64px; padding-left: 12px; font-family: var(--mono); font-size: .78rem; font-weight: 500; letter-spacing: .06em; }
+
+/* ── Viewer header ──────────────────────────────────────────────────────────── */
+.viewer-stage { padding: 16px 18px 18px; }
+.viewer-title { padding-bottom: 14px; }
+.viewer-title h1 { font-size: clamp(1.9rem, 2.5vw, 2.7rem); font-weight: 380; letter-spacing: -.028em; line-height: .98; }
+.viewer-title h1 i { color: var(--muted); font-family: var(--display); font-size: .52em; font-style: italic; font-weight: 300; letter-spacing: 0; }
+.viewer-kicker { gap: 10px; }
+.plate-tag { padding-right: 10px; border-right-color: var(--hair-strong); color: var(--vermilion); font-family: var(--display); font-size: 1.05rem; }
+.scene-status { border-color: var(--hair); color: var(--ink-2); background: var(--card); }
+.viewer-strip { gap: 8px 10px; margin-bottom: 12px; }
+.specimen-strip { color: var(--muted); font-size: .74rem; }
+.specimen-strip strong { color: var(--ink); }
+
+/* ── The lightbox (dark) and the drafting table (light) ─────────────────────
+   Every viewer surface reads these variables, so both themes and both pages share one set of rules. */
+:is(.viewer-canvas, .lab-viewport) {
+  --ch-bg: radial-gradient(115% 85% at 50% 40%, #213641 0%, #132028 44%, #0a1115 100%);
+  --ch-cell-bg: radial-gradient(115% 85% at 50% 40%, #2b2744 0%, #18162c 46%, #0c0b17 100%);
+  --ch-border: #0b1317;
+  --ch-grid: rgba(190,228,238,.055);
+  --ch-vignette: rgba(4,8,10,.6);
+  --ch-pool: rgba(128,212,216,.2);
+  --ch-pool-soft: rgba(128,212,216,.07);
+  --ch-text: #dbe8eb;
+  --ch-muted: rgba(219,232,235,.62);
+  --ch-strong: #f2f8f9;
+  --ch-glass: rgba(14,24,30,.66);
+  --ch-edge: rgba(200,230,238,.15);
+  --ch-card: rgba(12,21,26,.74);
+  --ch-pen: #8fe0d8;
+  --ch-pen-glow: rgba(143,224,216,.6);
+  --ch-anchor: #0b1418;
+  --ch-label: rgba(10,19,24,.8);
+  --ch-label-text: #f0f7f8;
+  --ch-label-edge: rgba(143,224,216,.32);
+  --ch-pressed: #dbe8eb;
+  --ch-pressed-text: #0c151a;
+  --ch-shadow: 0 1px 0 rgba(255,255,255,.75), 0 34px 70px -24px rgba(14,22,27,.55), 0 12px 26px -14px rgba(14,22,27,.35), inset 0 1px 0 rgba(255,255,255,.07);
+  --dial-ring: rgba(196,230,238,.22);
+  --dial-ring-soft: rgba(196,230,238,.08);
+  --dial-tick: rgba(196,230,238,.2);
+  --dial-major: rgba(214,240,245,.5);
+  --dial-text: #d6e8ec;
+  --dial-mark: rgba(214,236,241,.5);
+  --dial-index: #ec7552;
+  color-scheme: dark;
+}
+:is(.viewer-canvas, .lab-viewport)[data-viewer-theme="light"] {
+  --ch-bg: radial-gradient(115% 85% at 50% 38%, #ffffff 0%, #f4f3ee 48%, #e5e2d8 100%);
+  --ch-cell-bg: radial-gradient(115% 85% at 50% 38%, #ffffff 0%, #f3f1f7 48%, #e4e1ee 100%);
+  --ch-border: var(--hair-strong);
+  --ch-grid: rgba(22,34,43,.05);
+  --ch-vignette: rgba(110,95,70,.12);
+  --ch-pool: rgba(255,255,255,.75);
+  --ch-pool-soft: rgba(255,255,255,.28);
+  --ch-text: var(--ink);
+  --ch-muted: var(--muted);
+  --ch-strong: var(--ink);
+  --ch-glass: rgba(255,253,249,.84);
+  --ch-edge: var(--hair);
+  --ch-card: rgba(255,253,249,.92);
+  --ch-pen: #0f6a6b;
+  --ch-pen-glow: rgba(15,106,107,.2);
+  --ch-anchor: #ffffff;
+  --ch-label: rgba(255,253,249,.95);
+  --ch-label-text: var(--ink);
+  --ch-label-edge: rgba(15,106,107,.3);
+  --ch-pressed: var(--ink);
+  --ch-pressed-text: var(--paper);
+  --ch-shadow: 0 1px 0 rgba(255,255,255,.9), 0 26px 60px -26px rgba(60,48,30,.35), 0 8px 20px -14px rgba(60,48,30,.2), inset 0 1px 0 #fff;
+  --dial-ring: rgba(22,34,43,.17);
+  --dial-ring-soft: rgba(22,34,43,.06);
+  --dial-tick: rgba(22,34,43,.16);
+  --dial-major: rgba(22,34,43,.42);
+  --dial-text: var(--ink-2);
+  --dial-mark: rgba(22,34,43,.42);
+  --dial-index: var(--vermilion);
+  color-scheme: light;
+}
+
+.viewer-canvas, .lab-viewport { border: 1px solid var(--ch-border); color: var(--ch-text); background: var(--ch-bg); box-shadow: var(--ch-shadow); }
+.viewer-canvas { border-radius: 22px; }
+.viewer-canvas[data-cell-id] { background: var(--ch-cell-bg); }
+:is(.viewer-canvas, .lab-viewport)::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(var(--ch-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ch-grid) 1px, transparent 1px);
+  background-size: 36px 36px; background-position: center; mask-image: radial-gradient(ellipse at 50% 46%, #000 25%, transparent 75%);
+}
+/* Vignette over the scene, like the falloff of a real lightbox. */
+:is(.viewer-canvas, .lab-viewport)::after { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 140px 20px var(--ch-vignette); }
+.chamber-light {
+  position: absolute; z-index: 0; top: 44%; left: 50%; width: 78vmin; height: 78vmin; margin: -39vmin 0 0 -39vmin; pointer-events: none;
+  border-radius: 50%; background: radial-gradient(closest-side, var(--ch-pool), var(--ch-pool-soft) 48%, transparent 74%);
+  will-change: transform;
+}
+.viewer-canvas[data-scene-state="loading"] canvas { opacity: .3; }
+
+.dial-ring { stroke: var(--dial-ring); }
+.dial-ring-inner { stroke: var(--dial-ring-soft); }
+.dial-tick { stroke: var(--dial-tick); }
+.dial-tick.major { stroke: var(--dial-major); }
+.dial-index { fill: var(--dial-index); }
+.dial-readout { fill: var(--dial-text); font-family: var(--mono); font-size: 4.8px; font-weight: 500; letter-spacing: .08em; }
+.dial-mark { fill: var(--dial-mark); font-family: var(--display); }
+
+/* Controls floating over the scene: smoked glass in the dark, frosted paper in the light. */
+.camera-tools button, .part-tools :is(select, button), .heart-player :is(button, label), .viewer-tools span, .atlas-bones-status, .atlas-bones-status button,
+.flow-overlay span, .lab-viewport-toolbar button, .lab-load-status {
+  border: 1px solid var(--ch-edge); color: var(--ch-text); background-color: var(--ch-glass); box-shadow: none; backdrop-filter: blur(14px);
+}
+.camera-tools button, .lab-viewport-toolbar button { display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; font-weight: 550; }
+.camera-tools button:disabled { opacity: .35; }
+.viewer-tools span { color: var(--ch-muted); }
+.viewer-tools b { color: var(--ch-strong); font-weight: 600; }
+.part-tools button[aria-pressed="true"] { color: var(--ch-pressed-text); background: var(--ch-pressed); }
+.heart-player input { accent-color: var(--ch-pen); }
+
+.loading-card, .error-card { border: 1px solid var(--ch-edge); color: var(--ch-text); background: var(--ch-card); box-shadow: 0 28px 60px rgba(0,0,0,.28); }
+.loading-card strong { font-family: var(--display); font-size: 1.3rem; font-weight: 400; }
+.loading-card p { color: var(--ch-muted); font-family: var(--mono); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+.loading-orbit { border-color: var(--ch-edge); border-top-color: var(--ch-pen); }
+.error-card span { color: #e0735c; font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; }
+.error-card strong { color: var(--ch-text); font-family: var(--display); font-size: 1.25rem; font-weight: 400; }
+.error-card button { border-radius: 10px; color: var(--ch-pressed-text); background: var(--ch-pressed); }
+
+/* Leader lines glow like a light pen (ink on the light table). */
+.annotation-line { height: 1px; background: var(--ch-pen); box-shadow: 0 0 8px var(--ch-pen-glow); opacity: 1; }
+.annotation-anchor { border-color: var(--ch-pen); background: var(--ch-anchor); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ch-pen) 14%, transparent), 0 0 14px var(--ch-pen-glow); }
+.anatomy-label, .hover-tip {
+  border: 1px solid var(--ch-label-edge); color: var(--ch-label-text); background: var(--ch-label);
+  box-shadow: 0 12px 30px rgba(0,0,0,.22); backdrop-filter: blur(12px);
+}
+.anatomy-label { font-family: var(--display); font-size: 1.08rem; font-weight: 400; }
+.anatomy-label small { color: var(--ch-muted); font-size: .64rem; letter-spacing: .04em; }
+.hover-tip { font-family: var(--display); font-size: 1.05rem; font-style: italic; }
+.scan-line { box-shadow: 0 0 22px 3px rgba(60,200,196,.55), 0 0 2px rgba(220,255,252,.9); }
+
+/* Theme toggle: the outgoing icon turns away and blurs out while the next one settles in. */
+.viewer-theme-toggle { position: relative; width: var(--tap-target); padding: 0 !important; justify-content: center; }
+.theme-icon { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity 220ms var(--ease-out), scale 220ms var(--ease-out), rotate 220ms var(--ease-out), filter 220ms var(--ease-out); }
+.viewer-theme-toggle[data-theme="dark"] .theme-icon-moon, .viewer-theme-toggle[data-theme="light"] .theme-icon-sun { opacity: 0; scale: .6; rotate: -40deg; filter: blur(2px); }
+/* Theme ripple: no crossfade, the new snapshot is revealed by an expanding circle (see setViewerTheme). */
+:root[data-theme-transition]::view-transition-old(*), :root[data-theme-transition]::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+:root[data-theme-transition]::view-transition-group(*) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .theme-icon { transition: opacity 150ms ease; } .viewer-theme-toggle .theme-icon { scale: 1; rotate: 0deg; filter: none; } }
+.icon { flex: none; display: block; }
+
+/* ── Details panel ──────────────────────────────────────────────────────────── */
+.structure-card { padding-bottom: 18px; border-bottom-color: var(--hair); }
+.structure-card h2 { margin: 10px 0 4px; font-size: 2.15rem; font-weight: 400; letter-spacing: -.022em; line-height: 1.02; }
+.latin-name { color: var(--muted); font-family: var(--display); font-size: 1.08rem; font-style: italic; font-weight: 300; }
+.review-chip { padding: 4px 10px; border: 1px solid #e2cd9b; border-radius: 99px; color: #7a5a17; background: #f8eed6; font-size: .72rem; font-weight: 550; }
+.info-block, .atlas-starts { border-color: var(--hair); }
+.info-block > p, .atlas-explain, .system-info p, .atlas-welcome-lead, .atlas-position-note { color: var(--ink-2); }
+.info-block dd { color: var(--ink); font-weight: 500; }
+.atlas-identifiers { color: var(--muted); font-size: .72rem; }
+.provenance-card p { color: var(--muted); }
+.provenance-card a { color: var(--accent); font-weight: 600; }
+.exploration-parts summary { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; list-style: none; }
+.exploration-parts summary::-webkit-details-marker { display: none; }
+.exploration-parts summary::before {
+  content: ""; width: 10px; height: 10px; background: currentColor; opacity: .55; rotate: -90deg;
+  mask: var(--chevron) center / contain no-repeat; transition: rotate 200ms var(--ease-out);
+}
+.exploration-parts[open] > summary::before { rotate: 0deg; }
+
+.atlas-welcome h2 { margin-top: 12px; font-size: 2.45rem; font-weight: 360; line-height: .98; letter-spacing: -.03em; }
+.atlas-welcome-lead { font-size: .93rem; }
+.atlas-stats { gap: 26px; margin: 4px 0 16px; }
+.atlas-stats dd { font-size: 2.3rem; font-weight: 340; letter-spacing: -.03em; }
+.atlas-starts button { padding: 11px 13px; border-color: var(--hair); border-radius: 14px; background: var(--card); box-shadow: var(--lift); }
+.atlas-starts button > span { font-family: var(--display); font-size: 1.28rem; font-weight: 420; letter-spacing: -.01em; }
+.atlas-starts small { font-size: .66rem; }
+@media (hover: hover) and (pointer: fine) { .atlas-starts button:hover { border-color: var(--hair-strong); } .atlas-starts button:hover b { color: var(--vermilion); } }
+
+/* ── Dialog ─────────────────────────────────────────────────────────────────── */
+.learning-modal { background: rgba(14,22,27,.36); backdrop-filter: blur(6px); }
+.learning-card { border: 1px solid var(--hair); border-radius: 24px; background: var(--paper-raised); box-shadow: 0 40px 100px -20px rgba(14,22,27,.4); }
+.learning-card h2 { font-size: 2.05rem; font-weight: 400; letter-spacing: -.022em; }
+.learning-card p { color: var(--ink-2); }
+.modal-close { color: var(--ink); background: rgba(22,34,43,.06); }
+.quiz-options button, .modal-actions button { padding: 12px 15px; border-color: var(--hair); border-radius: 12px; color: var(--ink); background: var(--card); font-weight: 500; }
+.quiz-progress { background: var(--hair); }
+.quiz-progress span { background: var(--ink); }
+
+/* ── Small screens ──────────────────────────────────────────────────────────── */
+@media (max-width: 1050px) {
+  .right-panel { background: var(--paper-raised); }
+  .mobile-info-button { color: var(--paper); background: var(--ink); font-family: var(--display); font-size: 1.3rem; font-style: italic; box-shadow: 0 12px 26px -8px rgba(22,34,43,.5); }
+  .mobile-info-button.profile-trigger { font-family: var(--font-sans), sans-serif; font-style: normal; font-size: var(--control-text); }
+  .mobile-info-button[aria-expanded="true"] { background: var(--accent); box-shadow: none; }
+  .panel-close { border-color: var(--hair); color: var(--ink); background: var(--card); }
+}
+@media (max-width: 760px) {
+  .left-panel { background: var(--paper-raised); }
+  .right-panel { border-color: var(--hair-strong); }
+  /* Keep the close button in its own row so controls never scroll behind it. */
+  .details-content { padding-block: 4px max(18px, env(safe-area-inset-bottom)); }
+  .viewer-stage { padding: 12px; }
+  .viewer-title h1 { font-size: 1.75rem; }
+  .viewer-canvas { border-radius: 18px; }
+  .chamber-light { display: none; }
+}
+
+/* ── First visit: the page assembles itself once, in a quick cascade. ──────── */
+@media (prefers-reduced-motion: no-preference) {
+  .topbar, .left-panel, .viewer-title, .viewer-strip, .viewer-canvas, .right-panel { animation: page-enter 460ms var(--ease-out) both; }
+  .left-panel { animation-delay: 70ms; }
+  .viewer-title { animation-delay: 40ms; }
+  .viewer-strip { animation-delay: 100ms; }
+  .viewer-canvas { animation-delay: 140ms; }
+  .right-panel { animation-delay: 190ms; }
+}
+@keyframes page-enter { from { opacity: 0; translate: 0 10px; } }
+.left-panel .panel-heading strong { font-size: 1.3rem; }
+
+/* ── Motion that accompanies the camera ─────────────────────────────────────── */
+:is(.viewer-canvas, .lab-viewport) { --ch-pill: rgba(219,232,235,.14); --ch-pill-edge: rgba(255,255,255,.16); }
+:is(.viewer-canvas, .lab-viewport)[data-viewer-theme="light"] { --ch-pill: #ffffff; --ch-pill-edge: var(--hair); }
+
+/* Face / Dos: one control whose pill follows where the camera actually looks. */
+.facing-switch {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; isolation: isolate;
+  border: 1px solid var(--ch-edge); border-radius: 12px; background: var(--ch-glass); backdrop-filter: blur(14px);
+}
+.camera-tools .facing-switch button { min-width: 58px; border: 0; color: var(--ch-muted); background: transparent; backdrop-filter: none; transition: color 200ms ease; }
+.camera-tools .facing-switch button[aria-pressed="true"] { color: var(--ch-strong); }
+.facing-pill {
+  position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 4.5px); pointer-events: none;
+  border: 1px solid var(--ch-pill-edge); border-radius: 9px; background: var(--ch-pill); box-shadow: 0 2px 8px rgba(0,0,0,.12);
+  transition: translate 340ms var(--ease-out), opacity 200ms ease, scale 200ms var(--ease-out);
+}
+.facing-switch[data-facing="back"] .facing-pill { translate: calc(100% + 3px) 0; }
+.facing-switch[data-facing="side"] .facing-pill { opacity: 0; scale: .9; }
+.recenter-control .recenter-icon { display: inline-grid; place-items: center; }
+
+/* Labels draw themselves in when a structure is chosen: anchor, then the leader line, then the name. */
+@media (prefers-reduced-motion: no-preference) {
+  .scene-annotation .annotation-anchor { animation: anchor-in 280ms var(--ease-out) both; }
+  .scene-annotation .annotation-line { animation: line-draw 340ms var(--ease-out) 70ms both; }
+  .scene-annotation .anatomy-label { animation: label-in 300ms var(--ease-out) 170ms both; }
+  /* Scene changes: the title settles in, and the loading card waits a beat so quick loads never flash it. */
+  .viewer-title h1 { animation: title-in 320ms var(--ease-out) both; }
+  .loading-card { animation: card-in 240ms var(--ease-out) 180ms both; }
+}
+@keyframes anchor-in { from { opacity: 0; scale: .3; } }
+@keyframes line-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes label-in { from { opacity: 0; translate: 0 4px; filter: blur(3px); } }
+@keyframes title-in { from { opacity: 0; translate: 0 6px; filter: blur(3px); } }
+@keyframes card-in { from { opacity: 0; scale: .97; } }
+@media (prefers-reduced-motion: reduce) {
+  .facing-pill { transition: opacity 150ms ease; }
+}
+
+/* ── Alignment pass ─────────────────────────────────────────────────────────── */
+/* Icon-only buttons: the glyph sits dead centre whatever the button's display. */
+button > .icon:only-child { margin-inline: auto; }
+/* Icon + label on one optical line, centred in the control. */
+.return-button, .camera-tools button, .lab-viewport-toolbar button, .recenter-control {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.return-button { padding-inline: 10px 12px; text-align: left; line-height: 1.15; }
+.return-button .icon, .recenter-control .icon, .lab-back .icon { translate: 0 .5px; }
+/* The ↗ travels with its label instead of becoming a separate flex item. */
+.main-nav :is(button, a) { gap: 4px; white-space: nowrap; }
+.main-nav a::after { margin-left: 0; }
+.return-button { white-space: nowrap; }
+
+/* ── Top bar fitting ─────────────────────────────────────────────────────────
+ * Labels differ by language and the donation link is optional, so no breakpoint can know when the bar is full.
+ * useFitLevel measures it and sets data-fit to the first level that fits; each level sheds one more detail:
+ *   1 · badge, short donation label     2 · wordmark, tighter spacing     3 · nav labels may wrap onto two lines
+ *   4 · fullscreen, "back" becomes an icon     5 · donation becomes its heart alone
+ * Breakpoints below only handle layout changes (nav hidden on phones), never text fitting. */
+.topbar { min-width: 0; }
+.topbar .main-nav { flex: 0 1 auto; min-width: 0; }
+.topbar .donation-link, .topbar .language-button, .topbar .fullscreen-button, .topbar .brand, .topbar .mobile-panel-button { flex: none; }
+.topbar:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) {
+  & .m0-badge, & .brand small, & .donation-label, & .donation-arrow { display: none; }
+  & .donation-short { display: inline; }
+  & .donation-link { gap: 5px; padding-inline: 9px 10px; }
+}
+.topbar:is([data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) {
+  gap: 7px; padding-inline: 10px;
+  & .topbar-meta { gap: 6px; }
+  & .brand > span:last-child { display: none; }
+  & .main-nav :is(button, a) { padding-inline: 6px; }
+  & .main-nav button:is(.nav-active, [aria-expanded="true"])::after { right: 6px; left: 6px; }
+  & .return-button { padding-inline: 8px 10px; }
+}
+.topbar:is([data-fit="3"], [data-fit="4"], [data-fit="5"]) :is(.main-nav button, .main-nav a, .return-button) {
+  white-space: normal; text-wrap: balance; line-height: 1.1; font-size: .8125rem;
+}
+.topbar:is([data-fit="3"], [data-fit="4"], [data-fit="5"]) .return-button { max-width: 8em; }
+.topbar:is([data-fit="4"], [data-fit="5"]) {
+  & .fullscreen-button { display: none; }
+  & .return-button { width: var(--tap-target); padding: 0; }
+  & .return-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.topbar[data-fit="5"] {
+  & .donation-link { width: var(--tap-target); padding: 0; }
+  & .donation-short { display: none; }
+}
+
+/* ── Donation: a warm, quiet call to action in the top bar ──────────────────── */
+.donation-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px 0 11px;
+  border: 1px solid #ebc8b8; border-radius: 11px; color: #7a2b19; font-weight: 650;
+  background: linear-gradient(180deg, #fdf4ef, #f8e5db);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 1px 2px rgba(122,43,25,.08);
+}
+.donation-heart { display: grid; place-items: center; color: var(--vermilion); }
+.donation-heart .icon { fill: currentColor; fill-opacity: .16; }
+.donation-arrow { display: grid; place-items: center; margin-left: -2px; opacity: .55; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .donation-link:hover .donation-heart { animation: heart-beat 640ms var(--ease-out); }
+  .donation-link:hover .donation-heart .icon { fill-opacity: .9; transition: fill-opacity 160ms ease; }
+}
+@keyframes heart-beat { 28% { scale: 1.22; } 52% { scale: .94; } 74% { scale: 1.06; } }
+@media (max-width: 760px) {
+  .donation-link { gap: 5px; padding-inline: 9px 10px; }
+  .donation-arrow { display: none; }
+}
+
+/* Plus Jakarta Sans ships a narrow word space; open it a touch for interface text. Titles and identifiers keep their own spacing. */
+:root { word-spacing: .045em; }
+:is(.viewer-title h1, .structure-card h2, .learning-card h2, .panel-heading strong, .brand strong, .atlas-stats dd, .lab-intro h1, .lab-card h2,
+  .anatomy-label, .hover-tip, .atlas-starts button > span, .plate-tag, .dial-mark),
+:is(.section-kicker, .panel-heading span, .viewer-kicker > span, .m0-badge, .scene-status, .brand small, .lab-kicker, .lab-meta),
+:is(.body-bone-list small, .structure-list small, .info-block dd, .atlas-identifiers, .lab-readout strong, .language-button) { word-spacing: normal; }
+/* Form controls don't inherit word spacing by default; long placeholders end in an ellipsis rather than a cut glyph. */
+:is(button, input, select, textarea) { word-spacing: inherit; }
+.search-field input { text-overflow: ellipsis; }

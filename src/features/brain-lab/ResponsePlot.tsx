@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Locale } from "../technical-demo/anatomyData";
 import type { LabCopy } from "./brainCopy";
 import { pulseWindows, type Experiment, type Sample } from "./simulation";
@@ -12,6 +12,7 @@ const series = [
   { field: "i", color: "var(--lab-i)", control: false },
 ] as const;
 const height = 220;
+const noSubscription = () => () => {};
 const margin = { left: 47, right: 17, top: 12, bottom: 30 };
 
 function plotPoints(samples: Sample[], field: (typeof series)[number]["field"], columns: number) {
@@ -32,12 +33,17 @@ function plotPoints(samples: Sample[], field: (typeof series)[number]["field"], 
   return points;
 }
 
-export function ResponsePlot({ experiment, copy, locale, cursor, onCursor }: {
+export function ResponsePlot({ experiment, copy, locale, cursor, onCursor, runKey = 0 }: {
   experiment: Experiment; copy: LabCopy; locale: Locale; cursor: number; onCursor(index: number): void;
+  /** Changes on every computed run, so the traces redraw to show the new result arriving. */
+  runKey?: number;
 }) {
   const { protocol, samples } = experiment;
   const { durationMs } = protocol;
   const probeId = useId();
+  // Traces are drawn in the browser only: the simulation's last-digit float results can differ from the server's,
+  // and the traces draw themselves in anyway, so there is nothing to show before hydration.
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
   const chart = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(550);
   useEffect(() => {
@@ -56,7 +62,8 @@ export function ResponsePlot({ experiment, copy, locale, cursor, onCursor }: {
       max = Math.max(e, i, controlE, controlI, max);
     }
     const spacing = Math.max(0.001, (max - min) / 4);
-    const tick = 10 ** Math.floor(Math.log10(spacing));
+    // Parsed rather than `10 **`: exponentiation can differ by an ulp between server and browser, breaking hydration.
+    const tick = Number(`1e${Math.floor(Math.log10(spacing))}`);
     const increment = [1, 2, 5, 10].map((factor) => factor * tick).find((value) => value >= spacing)!;
     return { min: Math.floor(min / increment) * increment, max: Math.max(increment, Math.ceil(max / increment) * increment), increment };
   }, [samples]);
@@ -97,10 +104,11 @@ export function ResponsePlot({ experiment, copy, locale, cursor, onCursor }: {
             <text x={x} y={bottom + 19} textAnchor="middle">{format(time, 0)}</text></g>;
         })}
         <line x1={scale.x(sample.timeMs)} x2={scale.x(sample.timeMs)} y1={margin.top} y2={bottom} className="lab-chart-cursor" />
-        {series.map(({ field, color, control }, index) => <path key={field} d={paths[index]} stroke={color} fill="none"
+        {hydrated && series.map(({ field, color, control }, index) => <path key={`${field}-${runKey}`} d={paths[index]} stroke={color} fill="none"
+          className={control ? "lab-control-trace" : "lab-trace"} pathLength={control ? undefined : 1}
           strokeWidth={control ? 1.4 : 2.4} strokeDasharray={control ? "4 4" : undefined} opacity={control ? 0.62 : 1}
           strokeLinecap="round" strokeLinejoin="round" />)}
-        {series.filter(({ control }) => !control).map(({ field, color }) => <circle key={field} r={4}
+        {hydrated && series.filter(({ control }) => !control).map(({ field, color }) => <circle key={`${field}-${runKey}`} className="lab-probe-dot" r={4}
           cx={scale.x(sample.timeMs)} cy={scale.y(sample[field])} fill={color} stroke="white" strokeWidth="1.5" />)}
       </svg>
       <span className="lab-axis-label lab-time-label">{copy.time}</span>

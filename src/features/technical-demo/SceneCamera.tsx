@@ -2,14 +2,23 @@ import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef, type ComponentRef } from "react";
 import { Box3, MathUtils, PerspectiveCamera, Quaternion, Sphere, Spherical, Vector3 } from "three";
+import { publishHeading } from "./cameraHeading";
 
 export type ViewRequest = { side: "front" | "back"; nonce: number };
 
 type Movement = {
   from: Spherical; to: Spherical; azimuth: number; fromTarget: Vector3; toTarget: Vector3;
-  upRotation: Quaternion; elapsed: number; min: number; max: number;
+  upRotation: Quaternion; started: number | null; duration: number; min: number; max: number;
 };
+/** Strong ease-in-out (quartic), close to cubic-bezier(.77, 0, .175, 1): camera moves accelerate and settle deliberately. */
+const easeInOut = (t: number) => t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2;
+/** Longer turns take longer, but never feel sluggish: 0.55 s for a nudge, 0.95 s for a half turn. */
+const moveDuration = (azimuth: number, radiusChange: number) =>
+  Math.min(0.95, 0.55 + 0.4 * Math.abs(azimuth) / Math.PI + 0.15 * Math.min(1, radiusChange));
 const yUp = new Vector3(0, 1, 0);
+const headingRotation = new Quaternion();
+const headingOffset = new Vector3();
+const headingFront = new Vector3();
 
 export function frameDistances(radius: number, fov: number, aspect: number, overview: boolean, sideRadius?: number) {
   const vertical = MathUtils.degToRad(fov) / 2;
@@ -71,7 +80,8 @@ export function SceneCamera({ box, direction, overview = false, upright = false,
     const to = new Spherical().setFromVector3(position.sub(target).applyQuaternion(toYUp));
     const azimuth = MathUtils.euclideanModulo(to.theta - from.theta + Math.PI, 2 * Math.PI) - Math.PI;
     movement.current = { from, to, azimuth, fromTarget: orbit.target.clone(), toTarget: target,
-      upRotation: toYUp.invert(), elapsed: 0, min, max };
+      upRotation: toYUp.invert(), started: null, min, max,
+      duration: moveDuration(azimuth, Math.abs(to.radius - from.radius) / Math.max(from.radius, 1)) };
     invalidate();
   }, [box, camera, direction, height, invalidate, overview, resetRequest, upright, viewRequest, width]);
 
@@ -85,13 +95,26 @@ export function SceneCamera({ box, direction, overview = false, upright = false,
     movement.current = null;
   }
 
-  useFrame((_, delta) => {
+  // Report how far the camera has orbited from this scene's front view, for the viewer dial.
+  useFrame(() => {
+    const orbit = controls.current;
+    if (!orbit) return;
+    headingRotation.setFromUnitVectors(camera.up, yUp);
+    headingOffset.copy(camera.position).sub(orbit.target).applyQuaternion(headingRotation);
+    headingFront.copy(direction).applyQuaternion(headingRotation);
+    publishHeading(MathUtils.radToDeg(Math.atan2(headingOffset.x, headingOffset.z) - Math.atan2(headingFront.x, headingFront.z)));
+  });
+
+  useFrame(() => {
     const orbit = controls.current;
     const active = movement.current;
     if (!orbit || !active) return;
-    active.elapsed += delta;
-    const progress = Math.min(active.elapsed / 0.64, 1);
-    const ease = MathUtils.smoothstep(progress, 0, 1);
+    // Clock time from the move's first frame. The render loop's delta is unusable here: after the viewer has been
+    // idle (on-demand rendering) the first delta spans the whole idle period and used to finish the move in one frame.
+    const now = performance.now();
+    active.started ??= now;
+    const progress = Math.min((now - active.started) / 1000 / active.duration, 1);
+    const ease = easeInOut(progress);
     // Interpolate around the target instead of crossing through the model on a 180° turn.
     offset.current.set(
       MathUtils.lerp(active.from.radius, active.to.radius, ease),

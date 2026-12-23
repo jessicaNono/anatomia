@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { Locale } from "../technical-demo/anatomyData";
 import { bodyCopy } from "./bodyCopy";
 import { buildExplorationSearch, explorationBodies, explorationCatalogueUrl, explorationName, explorationRegions,
@@ -17,6 +17,7 @@ export const explorationCopy = {
     education: "Atlas pédagogique · couverture partielle", guide: "Explorez une région, un organe ou une pièce dans la liste. La recherche couvre tout le catalogue.",
     inContext: "Les structures sont placées dans le corps de référence sélectionné.", source: "Source et licence", sourceIndex: "Catalogue et provenance",
     nameNote: "Libellé source affiché quand la traduction manque.", model: "Modèle de référence", undisplayed: "Certaines pièces sont accessibles dans la liste.",
+    welcome: "Commencez l’exploration", startWith: "Points de départ", landmarks: "repères",
   },
   en: {
     title: "Body atlas", browse: "Browse body parts", explore: "Explore in the atlas", search: "Name or FMA / FJ identifier",
@@ -30,6 +31,7 @@ export const explorationCopy = {
     education: "Educational atlas · partial coverage", guide: "Explore a region, organ or part from the list. Search covers the entire catalogue.",
     inContext: "Structures are shown in the selected reference body's coordinate frame.", source: "Source and licence", sourceIndex: "Catalogue and provenance",
     nameNote: "Source labels appear when translations are unavailable.", model: "Reference model", undisplayed: "More parts are available in the list.",
+    welcome: "Start exploring", startWith: "Starting points", landmarks: "landmarks",
   },
   de: {
     title: "Körperatlas", browse: "Körperteile durchsuchen", explore: "Im Atlas erkunden", search: "Name oder FMA-/FJ-Kennung",
@@ -43,11 +45,28 @@ export const explorationCopy = {
     education: "Lehratlas · teilweise erfasst", guide: "Wählen Sie eine Region, ein Organ oder ein Teil aus der Liste. Die Suche erfasst den gesamten Katalog.",
     inContext: "Die Strukturen liegen im Koordinatensystem des ausgewählten Referenzkörpers.", source: "Quelle und Lizenz", sourceIndex: "Katalog und Herkunft",
     nameNote: "Ohne Übersetzung wird die Originalbezeichnung angezeigt.", model: "Referenzmodell", undisplayed: "Weitere Teile sind in der Liste verfügbar.",
+    welcome: "Erkundung beginnen", startWith: "Einstiegspunkte", landmarks: "Landmarken",
   },
 } as const;
 
 const PAGE_SIZE = 48;
 const noResults: ExplorationResult[] = [];
+/** Heart, brain and lungs: recognisable first stops. Falls back to the first landmarks if the catalogue lacks them. */
+const welcomeStarts = ["UBERON:0000948", "UBERON:0000955", "UBERON:0002048"];
+const startTones = ["#b75058", "#7862ae", "#cf7d86"];
+
+/** Hovering or focusing a row lights its structure in the model; the model lights the row back via `linked`. */
+export type RowLink = { linked?: string | null; onHover?(id: string | null): void };
+function rowLink(id: string, { linked, onHover }: RowLink) {
+  if (!onHover) return {};
+  return {
+    "data-linked": linked === id || undefined,
+    onPointerEnter: (event: React.PointerEvent) => { if (event.pointerType === "mouse") onHover(id); },
+    onPointerLeave: (event: React.PointerEvent) => { if (event.pointerType === "mouse") onHover(null); },
+    onFocus: (event: React.FocusEvent<HTMLElement>) => { if (event.currentTarget.matches(":focus-visible")) onHover(id); },
+    onBlur: () => onHover(null),
+  };
+}
 
 export function ExplorationBodyPicker({ body, locale, onChange }: { body: ExplorationBody; locale: Locale; onChange(body: ExplorationBody): void }) {
   const copy = bodyCopy[locale];
@@ -62,9 +81,10 @@ export function ExplorationBodyPicker({ body, locale, onChange }: { body: Explor
   </label>;
 }
 
-export function ExplorationCatalog({ index, failure, locale, active, onRetry, onOpen }: {
+export function ExplorationCatalog({ index, failure, locale, active, onRetry, onOpen, linked, onHover }: {
   index: ExplorationIndex | null; failure: boolean; locale: Locale; active: string | null; onRetry(): void; onOpen(id: string): void;
-}) {
+} & RowLink) {
+  const link: RowLink = { linked, onHover };
   const [query, setQuery] = useState("");
   const [region, setRegion] = useState<ExplorationRegion | "all">("all");
   const [all, setAll] = useState(false);
@@ -77,7 +97,7 @@ export function ExplorationCatalog({ index, failure, locale, active, onRetry, on
 
   return <section className="exploration-catalog body-bones" aria-labelledby="atlas-catalogue-heading">
     <div className="panel-heading">
-      <strong id="atlas-catalogue-heading">{copy.title}</strong>
+      <strong id="atlas-catalogue-heading">{copy.browse}</strong>
       {index && <small>{(index.bodyparts?.count ?? Object.keys(index.meshes).length).toLocaleString(locale)} {copy.meshes}</small>}
     </div>
     <label className="search-field"><span className="sr-only">{copy.search}</span>
@@ -102,7 +122,7 @@ export function ExplorationCatalog({ index, failure, locale, active, onRetry, on
     </div> : items.length ? <div className="exploration-scroll">
       <ul className="body-bone-list" aria-label={copy.title}>
         {items.slice(0, limit).map(({ id, name, label, count, reference, mesh }) => <li key={`${id}-${Boolean(mesh)}`}>
-          <button type="button" aria-pressed={active === id} onClick={() => onOpen(id)}>
+          <button type="button" aria-pressed={active === id} onClick={() => onOpen(id)} {...rowLink(id, link)}>
             <span>{name}</span><small>{mesh && !reference ? `${id} · ` : ""}{reference ? "HRA · " : ""}{label ?? `${count} ${copy.meshes}`}</small>
           </button>
         </li>)}
@@ -112,8 +132,8 @@ export function ExplorationCatalog({ index, failure, locale, active, onRetry, on
   </section>;
 }
 
-function PartList({ ids, index, active, locale, onSelect }: {
-  ids: string[]; index: ExplorationIndex; active: string | null; locale: Locale; onSelect(id: string): void;
+function PartList({ ids, index, active, locale, onSelect, link }: {
+  ids: string[]; index: ExplorationIndex; active: string | null; locale: Locale; onSelect(id: string): void; link: RowLink;
 }) {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const copy = explorationCopy[locale];
@@ -121,7 +141,7 @@ function PartList({ ids, index, active, locale, onSelect }: {
     <summary>{copy.part} · {ids.length.toLocaleString(locale)}</summary>
     <ul className="body-bone-list">
       {ids.slice(0, limit).map((id) => <li key={id}>
-        <button type="button" aria-pressed={active === id} onClick={() => onSelect(id)}>
+        <button type="button" aria-pressed={active === id} onClick={() => onSelect(id)} {...rowLink(id, link)}>
           <span>{explorationName(id, index.meshes[id], locale)}</span><small>{index.meshes[id].reference ? index.meshes[id].ontologyId : id}</small>
         </button>
       </li>)}
@@ -131,25 +151,50 @@ function PartList({ ids, index, active, locale, onSelect }: {
 }
 
 export function ExplorationDetails({ index, body, target, entry, selected, title, back, locale, isolated, outline, zoomed, ready,
-  onHome, onBack, onOpen, onSelect, onIsolate, onOutline, onZoom }: {
+  onHome, onBack, onOpen, onSelect, onIsolate, onOutline, onZoom, linked, onHover }: {
   index: ExplorationIndex | null; target: string | null; entry?: ExplorationConcept; selected: string | null; title: string; back?: string;
   body: ExplorationBody; locale: Locale; isolated: boolean; outline: boolean; zoomed: boolean; ready: boolean;
   onHome(): void; onBack(): void; onOpen(id: string): void; onSelect(id: string | null): void; onIsolate(): void; onOutline(): void; onZoom(): void;
-}) {
+} & RowLink) {
+  const link: RowLink = { linked, onHover };
   const copy = explorationCopy[locale];
   const mesh = selected ? index?.meshes[selected] : undefined;
   const referenceId = entry?.reference ?? index?.frame?.reference;
   const reference = referenceId ? index?.references[referenceId] : undefined;
   const viewingSkin = Boolean(target && entry?.meshes[0] === (index?.frame?.skin ?? "FJ2810") && entry?.meshes.length === 1);
-  const heading = selected && mesh ? explorationName(selected, mesh, locale) : title;
+  const welcome = !target && !selected;
+  const heading = selected && mesh ? explorationName(selected, mesh, locale) : welcome ? copy.welcome : title;
+  const guide = useMemo(() => welcome && index ? buildExplorationSearch(index, locale, false).guide("all") : noResults, [index, locale, welcome]);
+  const starts = useMemo(() => {
+    const picked = welcomeStarts.map((ontology) => guide.find((item) => item.label === ontology || item.id === ontology))
+      .filter((item): item is ExplorationResult => Boolean(item));
+    return (picked.length ? picked : guide).slice(0, 3);
+  }, [guide]);
+  const kicker = body === "bodyparts" ? "BodyParts3D 4.0" : `Visible Human · ${bodyCopy[locale][body]}`;
   return <>
-    <div className="structure-card">
-      <span className="section-kicker">{body === "bodyparts" ? "BodyParts3D 4.0" : `Visible Human · ${bodyCopy[locale][body]}`}</span>
+    {welcome ? <div className="structure-card atlas-welcome">
+      <span className="section-kicker">{kicker}</span>
+      <h2 id="structure-heading" tabIndex={-1} aria-live="polite">{heading}</h2>
+      <p className="atlas-welcome-lead">{copy.guide}</p>
+      {index && <dl className="atlas-stats">
+        <div><dd>{(index.bodyparts?.count ?? Object.keys(index.meshes).length).toLocaleString(locale)}</dd><dt>{copy.meshes}</dt></div>
+        {guide.length > 0 && <div><dd>{guide.length.toLocaleString(locale)}</dd><dt>{copy.landmarks}</dt></div>}
+      </dl>}
+      <span className="review-chip">{copy.education}</span>
+    </div> : <div className="structure-card">
+      <span className="section-kicker">{kicker}</span>
       <h2 id="structure-heading" tabIndex={-1} aria-live="polite">{heading}</h2>
       {entry && <p className="atlas-identifiers">{[mesh?.ontologyId ?? entry.ontologyId, selected?.startsWith("FJ") ? selected : target?.startsWith("FJ") ? target : null].filter(Boolean).join(" · ")}</p>}
       <span className="review-chip">{copy.education}</span>
-    </div>
-    {!target && <p className="atlas-explain">{copy.guide}</p>}
+    </div>}
+    {welcome && starts.length > 0 && <nav className="atlas-starts" aria-label={copy.startWith}>
+      <span className="section-kicker">{copy.startWith}</span>
+      <ul>{starts.map(({ id, name, count }, position) => <li key={id}>
+        <button type="button" onClick={() => onOpen(id)} {...rowLink(id, link)} style={{ "--start-tone": startTones[position % startTones.length] } as CSSProperties}>
+          <i aria-hidden="true" /><span>{name}<small>{count.toLocaleString(locale)} {copy.meshes}</small></span><b aria-hidden="true">→</b>
+        </button>
+      </li>)}</ul>
+    </nav>}
     {index && entry && <div className="info-block system-info">
       <div className="body-bone-actions atlas-actions">
         {target && <button type="button" onClick={onHome}>{copy.reset}</button>}
@@ -166,12 +211,12 @@ export function ExplorationDetails({ index, body, target, entry, selected, title
       {entry.children.length > 0 && <details className="exploration-parts" open={Boolean(target)}>
         <summary>{copy.linked}</summary>
         <ul className="body-bone-list">
-          {entry.children.map((id) => <li key={id}><button type="button" onClick={() => onOpen(id)}>
+          {entry.children.map((id) => <li key={id}><button type="button" onClick={() => onOpen(id)} {...rowLink(id, link)}>
             <span>{explorationName(id, index.concepts[id], locale)}</span><small>{index.concepts[id].meshes.length} {copy.meshes}</small>
           </button></li>)}
         </ul>
       </details>}
-      {target && entry.meshes.length > 1 && <PartList key={target} ids={entry.meshes} index={index} active={selected} locale={locale} onSelect={onSelect} />}
+      {target && entry.meshes.length > 1 && <PartList key={target} ids={entry.meshes} index={index} active={selected} locale={locale} onSelect={onSelect} link={link} />}
     </div>}
     <div className="provenance-card">
       <span className="section-kicker">{copy.source}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type { Locale } from "../technical-demo/anatomyData";
 import type { BodyMode } from "./BodyAtlasScene";
 import type { BodyCopy } from "./bodyCopy";
@@ -18,8 +18,39 @@ export const defaultProfiles: Record<Reference, Profile> = {
 export function BodyViewSwitcher({ mode, reference, copy, onMode, onReference }: {
   mode: BodyMode; reference: Reference; copy: BodyCopy; onMode(mode: BodyMode): void; onReference(reference: Reference): void;
 }) {
+  const group = useRef<HTMLDivElement>(null);
+  const indicator = useRef<HTMLSpanElement>(null);
+
+  // One pill slides between modes instead of each button swapping its background.
+  // Position is written straight to the element so resizes never re-render React.
+  useLayoutEffect(() => {
+    const host = group.current;
+    const pill = indicator.current;
+    if (!host || !pill) return;
+    const place = () => {
+      const active = host.querySelector<HTMLElement>('button[aria-pressed="true"]');
+      if (!active) return;
+      pill.style.translate = `${active.offsetLeft}px ${active.offsetTop}px`;
+      pill.style.width = `${active.offsetWidth}px`;
+      pill.style.height = `${active.offsetHeight}px`;
+      // On short phones the strip scrolls sideways: keep the active view in sight.
+      const strip = host.closest<HTMLElement>(".viewer-strip");
+      if (strip && strip.scrollWidth > strip.clientWidth) {
+        const view = strip.getBoundingClientRect();
+        const tab = active.getBoundingClientRect();
+        if (tab.left < view.left || tab.right > view.right) strip.scrollLeft += tab.left - view.left - (view.width - tab.width) / 2;
+      }
+      if (!host.dataset.indicator) requestAnimationFrame(() => { host.dataset.indicator = "ready"; });
+    };
+    place();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    observer?.observe(host);
+    return () => observer?.disconnect();
+  }, [mode, copy]);
+
   return <div className="body-presentation">
-    <div className="body-view-switch" role="group" aria-label={copy.view}>
+    <div className="body-view-switch" role="group" aria-label={copy.view} ref={group}>
+      <span className="body-view-indicator" ref={indicator} aria-hidden="true" />
       {modes.map((item) => <button key={item} type="button" aria-pressed={mode === item} onClick={() => onMode(item)}>{copy[item]}</button>)}
     </div>
     {mode !== "cells" && mode !== "systems" && mode !== "exploration" && <select className="body-reference-select" aria-label={copy.reference} value={mode === "organs" ? "atlas" : reference}

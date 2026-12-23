@@ -2,8 +2,12 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { BrandMark } from "../../components/BrandMark";
 import { DonateLink } from "../../components/DonateLink";
+import { useFitLevel } from "../../components/useFitLevel";
+import { Icon } from "../../components/Icon";
+import { useViewerTheme, ViewerThemeToggle } from "../../components/viewerTheme";
 import { SourceLink } from "../../components/SourceLink";
 import { brainContextCopy, brainNavName } from "../brain-lab/brainCopy";
 import type { OverlayStatus } from "../body-atlas/AtlasSkeletonOverlay";
@@ -12,6 +16,7 @@ import type { BodyMode } from "../body-atlas/BodyAtlasScene";
 import { bodyCopy } from "../body-atlas/bodyCopy";
 import { ExplorationBodyPicker, ExplorationCatalog, ExplorationDetails, explorationCopy } from "../body-atlas/ExplorationPanels";
 import { explorationEntry, explorationName, visibleExplorationMeshes, type ExplorationBody } from "../body-atlas/explorationCatalog";
+import { restingPointer, type Pointer } from "../body-atlas/hoverTracker";
 import { useExplorationIndex } from "../body-atlas/useExplorationIndex";
 import { CirculationPlayer, SystemCatalog, SystemDetails, SystemLayerPicker } from "../body-systems/SystemPanels";
 import { systemCopy, systemPartName, type FlowSettings, type SystemLayer } from "../body-systems/systemCatalog";
@@ -20,7 +25,11 @@ import { cellAtlasCopy, cellForOrgan, cellIds, type CellId } from "../cell-atlas
 import { CellCatalog, CellDetails } from "../cell-atlas/CellPanels";
 import { type MassFit, type Profile } from "../body-atlas/morphology";
 import { boneName, visibleBones, type Reference, type Region } from "../body-atlas/skeleton";
-import { atlasCoverage, quiz, structures, systems, ui, type Locale, type StructureKey } from "./anatomyData";
+import { atlasCoverage, structures, systems, ui, type Locale, type StructureKey } from "./anatomyData";
+import { FacingSwitch, RecenterButton } from "./CameraControls";
+import { CameraDial } from "./CameraDial";
+import { ChamberLight } from "./ChamberLight";
+import { LearningDialog, type LearningMode } from "./LearningDialog";
 import type { BodySceneDetail } from "./BodyScene";
 import type { SceneReadyDetail } from "./HeartScene";
 import { heartConcepts, heartElements, heartPartElements, heartPartName, inspectionText, isHeartConcept } from "./heartParts";
@@ -31,6 +40,14 @@ const BodyScene = dynamic(() => import("./BodyScene").then((module) => module.Bo
 const HeartScene = dynamic(() => import("./HeartScene").then((module) => module.HeartScene), { ssr: false });
 const OrganScene = dynamic(() => import("./OrganScene").then((module) => module.OrganScene), { ssr: false });
 const initialFlow: FlowSettings = { circuit: "both", running: false, speed: 1, reset: 0 };
+const hintsStorageKey = "anatomia:gesture-hints-seen";
+/** Each view is a numbered plate, as in a printed atlas. Order follows the view switcher. */
+const plateModes: BodyMode[] = ["organs", "exploration", "systems", "skeleton", "morphology", "cells"];
+const plateNumbers = ["I", "II", "III", "IV", "V", "VI"];
+const noSubscription = () => () => {};
+const readHintsSeen = () => {
+  try { return Boolean(window.localStorage.getItem(hintsStorageKey)); } catch { return false; }
+};
 
 export function TechnicalDemo() {
   const [locale, setLocale] = useState<Locale>("fr");
@@ -41,6 +58,10 @@ export function TechnicalDemo() {
   const [explorationIsolated, setExplorationIsolated] = useState(false);
   const [explorationOutline, setExplorationOutline] = useState(true);
   const [explorationZoomed, setExplorationZoomed] = useState(false);
+  const [atlasHover, setAtlasHover] = useState<{ id: string; source: "list" | "scene" } | null>(null);
+  const hoverTip = useRef<HTMLDivElement>(null);
+  /** The mouse at rest on the viewer, kept across loading so the scene can name what is under it once it appears. */
+  const restingMouse = useRef<Pointer | null>(null);
   const [systemLayer, setSystemLayer] = useState<SystemLayer>("flow");
   const [systemPart, setSystemPart] = useState<string | null>(null);
   const [systemQuery, setSystemQuery] = useState("");
@@ -70,6 +91,8 @@ export function TechnicalDemo() {
   const [contextPart, setContextPart] = useState<ContextConcept | null>(null);
   const [isolatePart, setIsolatePart] = useState(false);
   const annotationOverlay = useRef<HTMLDivElement>(null);
+  const viewerCanvas = useRef<HTMLDivElement>(null);
+  const revealed = useRef(false);
   const heartCellOverlay = useRef<HTMLDivElement>(null);
   const brainCellOverlay = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -84,10 +107,13 @@ export function TechnicalDemo() {
   const [rightOpen, setRightOpen] = useState(false);
   const detailsContent = useRef<HTMLDivElement>(null);
   const detailsTrigger = useRef<HTMLButtonElement>(null);
-  const [learning, setLearning] = useState<"tour" | "quiz" | null>(null);
-  const [tourStep, setTourStep] = useState(0);
-  const [quizStep, setQuizStep] = useState(0);
-  const [answers, setAnswers] = useState<number[]>([]);
+  const [learning, setLearning] = useState<LearningMode | null>(null);
+  const topbar = useRef<HTMLElement>(null);
+  const closeLearning = useCallback(() => setLearning(null), []);
+  const [hintsDone, setHintsDone] = useState(false);
+  const viewerTheme = useViewerTheme();
+  const hintsSeen = useSyncExternalStore(noSubscription, readHintsSeen, () => false);
+  const hidingHints = hintsDone || hintsSeen;
   const t = ui[locale];
   const body = bodyCopy[locale];
   const cells = cellAtlasCopy[locale];
@@ -117,6 +143,16 @@ export function TechnicalDemo() {
   const parentId = explorationHistory.at(-2);
   const parentEntry = explorationIndex && parentId ? explorationEntry(explorationIndex, parentId) : undefined;
   const parentName = parentId && parentEntry ? explorationName(parentId, parentEntry, locale) : undefined;
+  // One hover, two surfaces: a list row lights its structure, a structure under the mouse lights its row.
+  // On the overview, a hovered mesh stands for its whole landmark (the thing a click would open).
+  const hoverRow = atlasHover && explorationIndex ? atlasHover.source === "scene" && !explorationId
+    ? explorationIndex.meshes[atlasHover.id]?.landmark ?? atlasHover.id : atlasHover.id : null;
+  const hoverEntry = hoverRow && explorationIndex ? explorationEntry(explorationIndex, hoverRow) : undefined;
+  const hoverMeshes = useMemo(() => atlasHover?.source === "scene" && explorationId ? [atlasHover.id] : hoverEntry?.meshes ?? null,
+    [atlasHover, explorationId, hoverEntry]);
+  const hoverName = atlasHover?.source === "scene" && hoverRow && hoverEntry ? explorationName(hoverRow, hoverEntry, locale) : null;
+  const hoverFromList = useCallback((id: string | null) => setAtlasHover(id ? { id, source: "list" } : null), []);
+  const hoverFromScene = useCallback((id: string | null) => setAtlasHover(id ? { id, source: "scene" } : null), []);
   const atlasAnchor = explorationPart && explorationIndex ? explorationIndex.meshes[explorationPart] : null;
   const waitingForIndex = explorationMode && !explorationIndex;
   const visibleError = error || (explorationMode && explorationFailed ? atlasText.error : "");
@@ -132,6 +168,8 @@ export function TechnicalDemo() {
   const bones = useMemo(() => skeleton ? visibleBones(bodyReference, locale, boneRegion, boneQuery) : [],
     [bodyReference, boneQuery, boneRegion, locale, skeleton]);
   const focused = Boolean(organ || personalBody || (explorationMode && explorationId) || systemMode || cellMode || isolated || detached);
+  // The top bar sheds detail step by step (see .topbar[data-fit]) until it fits: labels vary by language and the donation link is optional.
+  useFitLevel(topbar, 5, [locale, focused, Boolean(organ || morphology)]);
   const current = structures.find((item) => item.key === selected) ?? null;
   const relatedCell = cellForOrgan(organ ?? selected);
   const filtered = useMemo(() => structures.filter((item) => (system === "all" || item.system === system) && `${item.name[locale]} ${item.latin}`.toLowerCase().includes(query.toLowerCase())), [locale, query, system]);
@@ -149,6 +187,12 @@ export function TechnicalDemo() {
     return () => window.clearTimeout(timer);
   }, [atlasBones, cellMode, explorationMode, organ, overlayAttempt, overlayStatus, personalBody, systemMode]);
 
+  const dismissHints = () => {
+    if (hidingHints) return;
+    setHintsDone(true);
+    try { window.localStorage.setItem(hintsStorageKey, "1"); } catch { /* storage unavailable: hide for this visit only */ }
+  };
+
   const startScene = () => {
     setReady(false);
     setDetail(null);
@@ -164,6 +208,7 @@ export function TechnicalDemo() {
     setSystemIsolated(false);
   };
   const setAtlasTarget = (path: string[]) => {
+    setAtlasHover(null);
     if (path.at(-1) === explorationHistory.at(-1)) return;
     startScene();
     setExplorationHistory(path);
@@ -172,6 +217,7 @@ export function TechnicalDemo() {
     setExplorationZoomed(false);
   };
   const changeBodyMode = (next: BodyMode) => {
+    setAtlasHover(null);
     if (next === bodyMode && !organ) return;
     startScene();
     setBodyMode(next);
@@ -386,30 +432,42 @@ export function TechnicalDemo() {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const animation = panel.animate?.(
       [{ opacity: 0.6, transform: "translateY(7px)" }, { opacity: 1, transform: "translateY(0)" }],
-      { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" },
+      { duration: 220, easing: "cubic-bezier(.23,1,.32,1)" },
     );
     return () => animation?.cancel();
   }, [detailsSelection]);
 
-  const score = answers.reduce((total, answer, index) => total + (answer === quiz[index][4] ? 1 : 0), 0);
-  const tour = [
-    { title: "Le cœur en contexte", body: "Observez sa position dans le thorax." },
-    { title: "Quatre cavités", body: "Le modèle détaillé contient les atriums et ventricules identifiables dans BodyParts3D." },
-    { title: "Valves", body: "Les valves orientent le flux. Leur géométrie est statique, sans simulation biomécanique." },
-    { title: "Circulation", body: "L’animation proposée est une illustration pédagogique du rythme." },
-  ];
+  // Signature entrance, once per visit: the first specimen is revealed head to toe behind a scan line.
+  useEffect(() => {
+    const host = viewerCanvas.current;
+    const canvas = host?.querySelector("canvas");
+    if (!ready || visibleError || revealed.current || !host || !canvas?.animate) return;
+    revealed.current = true;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease" });
+      return;
+    }
+    const timing = { duration: 1150, easing: "cubic-bezier(.65,0,.35,1)" };
+    canvas.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)" }], timing);
+    host.querySelector<HTMLElement>(".scan-line")?.animate([
+      { transform: `translateY(${canvas.offsetTop}px)`, opacity: 0 },
+      { opacity: 1, offset: 0.06 },
+      { opacity: 1, offset: 0.86 },
+      { transform: `translateY(${canvas.offsetTop + canvas.offsetHeight}px)`, opacity: 0 },
+    ], timing);
+  }, [ready, visibleError]);
 
   return <main className="laboratory-shell">
-    <header className="topbar">
-      {!organ && !morphology && <button className="mobile-panel-button" onClick={() => { setLeftOpen((v) => !v); setRightOpen(false); }} aria-label={explorationMode ? atlasText.browse : cellMode ? cells.panel : systemMode ? systemText.title : skeleton ? body.select : "Bibliothèque"} aria-controls="structure-library" aria-expanded={leftOpen}>☰</button>}
-      <a className="brand" href="#viewer" aria-label="Anatomia"><span className="brand-mark">A</span><span><strong>Anatomia</strong><small>Human explorer</small></span></a>
-      {focused && <button className="return-button" onClick={cell ? () => openCell(null) : resetExperience}><span aria-hidden="true">←</span> {t.backToBody}</button>}
-      <nav className="main-nav"><button className="nav-active" onClick={() => explorationMode ? resetExperience() : changeBodyMode("exploration")}>{t.explore}</button><button aria-haspopup="dialog" aria-expanded={learning === "tour"} onClick={() => { setLearning("tour"); setTourStep(0); }}>{t.learn}</button><button aria-haspopup="dialog" aria-expanded={learning === "quiz"} onClick={() => { setLearning("quiz"); setQuizStep(0); setAnswers([]); }}>{t.quiz}</button><Link href={`/cerveau?lang=${locale}`} prefetch={false}>{brainNavName[locale]}</Link></nav>
+    <header className="topbar" ref={topbar}>
+      {!organ && !morphology && <button className="mobile-panel-button" onClick={() => { setLeftOpen((v) => !v); setRightOpen(false); }} aria-label={explorationMode ? atlasText.browse : cellMode ? cells.panel : systemMode ? systemText.title : skeleton ? body.select : t.library} aria-controls="structure-library" aria-expanded={leftOpen}><Icon name="menu" /></button>}
+      <a className="brand" href="#viewer" aria-label="Anatomia"><BrandMark /><span><strong>Anatomia</strong><small>Human explorer</small></span></a>
+      {focused && <button className="return-button" onClick={cell ? () => openCell(null) : resetExperience}><Icon name="back" size={16} /> <span className="return-label">{t.backToBody}</span></button>}
+      <nav className="main-nav"><button className="nav-active" onClick={() => explorationMode ? resetExperience() : changeBodyMode("exploration")}>{t.explore}</button><button aria-haspopup="dialog" aria-expanded={learning === "tour"} onClick={() => setLearning("tour")}>{t.learn}</button><button aria-haspopup="dialog" aria-expanded={learning === "quiz"} onClick={() => setLearning("quiz")}>{t.quiz}</button><Link href={`/cerveau?lang=${locale}`} prefetch={false}>{brainNavName[locale]}</Link></nav>
       <div className="topbar-meta">
-        <span className="m0-badge">MVP pédagogique</span>
+        <span className="m0-badge">{t.badge}</span>
         <DonateLink locale={locale} />
-        <select className="language-button" value={locale} onChange={(e) => setLocale(e.target.value as Locale)} aria-label="Langue"><option value="fr">FR</option><option value="en">EN</option><option value="de">DE</option></select>
-        <button className="fullscreen-button" aria-label="Plein écran" onClick={() => document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.()}>⛶</button>
+        <select className="language-button" value={locale} onChange={(e) => setLocale(e.target.value as Locale)} aria-label={t.language}><option value="fr">FR</option><option value="en">EN</option><option value="de">DE</option></select>
+        <button className="fullscreen-button" aria-label={t.fullscreen} onClick={() => document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.()}><Icon name="fullscreen" /></button>
       </div>
     </header>
 
@@ -417,7 +475,8 @@ export function TechnicalDemo() {
       <aside id="structure-library" className={`left-panel ${leftOpen ? "panel-open" : ""}`}>
         {cellMode ? <CellCatalog id={cell} copy={cells} onOpen={openCell} />
           : explorationMode ? <ExplorationCatalog key={explorationBody} index={explorationIndex} failure={explorationFailed} locale={locale} active={explorationTarget}
-            onRetry={() => { if (explorationId) startScene(); retryExplorationIndex(); }} onOpen={openExploration} />
+            onRetry={() => { if (explorationId) startScene(); retryExplorationIndex(); }} onOpen={openExploration}
+            linked={hoverRow} onHover={hoverFromList} />
           : systemMode ? <SystemCatalog layer={systemLayer} parts={systemParts} selected={systemPart} query={systemQuery} locale={locale}
             ready={ready && !error} onQuery={setSystemQuery} onSelect={chooseSystemPart} />
           : skeleton ? <SkeletonPanel copy={body} locale={locale} reference={bodyReference} bones={bones} query={boneQuery}
@@ -425,7 +484,7 @@ export function TechnicalDemo() {
           onQuery={setBoneQuery} onRegion={setBoneRegion} onSelect={chooseBone} onClear={clearBone}
           onIsolate={() => setBoneIsolated((value) => !value)} />
           : !morphology && <>
-            <div className="panel-heading"><span>Atlas BodyParts3D</span><strong>Structures disponibles</strong></div>
+            <div className="panel-heading"><span>{t.libraryKicker}</span><strong>{t.libraryTitle}</strong></div>
             <button type="button" className="atlas-open-entry" onClick={() => { changeBodyMode("exploration"); setLeftOpen(leftOpen); }}>{atlasText.browse}<span aria-hidden="true">→</span></button>
             <Link className="atlas-lab-entry" href={`/cerveau?lang=${locale}`} prefetch={false}>{brainNavName[locale]} <span aria-hidden="true">↗</span></Link>
             <label className="search-field"><span className="sr-only">{t.search}</span><input value={query} onChange={(e) => setQuery(e.target.value)} type="search" placeholder={t.search} /></label>
@@ -437,8 +496,8 @@ export function TechnicalDemo() {
 
       <section id="viewer" className="viewer-stage">
         <div className="viewer-title"><div>
-          <span>{explorationMode ? bodySource : systemMode ? body.fullBody : cellMode ? (cell ? cells.scale : cells.location) : personalBody ? `${body[bodyReference]} · ${bodySource}` : organ ? contextText.detail : detached ? inspection.detached : isolated ? inspection.isolated : body.fullBody}</span>
-          <h1>{explorationMode ? explorationTitle : systemMode ? systemText[systemLayer] : cellMode ? (cell ? cells.samples[cell].name : cells.title) : personalBody ? bodyName : focused ? current?.name[locale] : "Human anatomy"}
+          <div className="viewer-kicker"><b className="plate-tag" aria-hidden="true">Pl. {plateNumbers[organ ? 0 : plateModes.indexOf(bodyMode)]}</b><span>{explorationMode ? bodySource : systemMode ? body.fullBody : cellMode ? (cell ? cells.scale : cells.location) : personalBody ? `${body[bodyReference]} · ${bodySource}` : organ ? contextText.detail : detached ? inspection.detached : isolated ? inspection.isolated : body.fullBody}</span></div>
+          <h1 key={detailsSelection}>{explorationMode ? explorationTitle : systemMode ? systemText[systemLayer] : cellMode ? (cell ? cells.samples[cell].name : cells.title) : personalBody ? bodyName : focused ? current?.name[locale] : t.anatomy}
             {!personalBody && !cellMode && !systemMode && !explorationMode && <> <i>· {focused ? current?.latin : "FMA20394"}</i></>}</h1>
         </div><div className={`scene-status ${visibleError ? "error" : ready ? "ready" : "loading"}`}><span />{visibleError ? body.failed : ready ? (cell ? cells.ready : body.ready) : body.loading}</div></div>
         <div className="viewer-strip">
@@ -462,7 +521,14 @@ export function TechnicalDemo() {
           {organ && <div className="specimen-strip"><span><strong>{detail?.meshes ?? "—"}</strong> meshes</span><span><strong>{detail?.triangles.toLocaleString(locale) ?? "—"}</strong> triangles</span><span className="display-note">{t.provenance}</span></div>}
           {morphology && <span className="body-measurements">{profile.age} {body.years} · {profile.heightCm} cm{massFit && <> · ≈ {massFit.massKg.toLocaleString(locale, { maximumFractionDigits: 1 })} kg</>}</span>}
         </div>
-        <div className="viewer-canvas" data-scene-state={visibleError ? "error" : ready ? "ready" : "loading"}
+        <div className="viewer-canvas" ref={viewerCanvas} data-viewer-theme={viewerTheme} onPointerDown={() => { restingMouse.current = null; dismissHints(); }} onWheel={dismissHints}
+          onPointerLeave={() => { restingMouse.current = null; }} onPointerMove={(event) => {
+            restingMouse.current = restingPointer(event);
+            const tip = hoverTip.current;
+            if (!tip) return;
+            const bounds = event.currentTarget.getBoundingClientRect();
+            tip.style.translate = `${event.clientX - bounds.left + 14}px ${event.clientY - bounds.top + 18}px`;
+          }} data-scene-state={visibleError ? "error" : ready ? "ready" : "loading"}
           data-visible-meshes={ready && explorationMode && explorationModel ? explorationVisible.length
             : (skeleton && boneIsolated && bone || systemMode && systemIsolated && systemPart) && ready ? 1 : detail?.meshes ?? 0}
           data-brain-state={organ || personalBody || cell || systemMode || explorationMode ? undefined : brainState}
@@ -475,6 +541,9 @@ export function TechnicalDemo() {
           data-circulation={circulation ? flow.circuit : undefined}
           data-bone-id={skeleton ? bone ?? "" : undefined} data-profile-height={morphology ? profile.heightCm : undefined}
           data-skeletal-overlay={!organ && !personalBody && !cellMode && !systemMode && !explorationMode && atlasBones ? overlayStatus : undefined}>
+          <ChamberLight />
+          <CameraDial front={t.front} back={t.back} markers={!cellMode} />
+          <span className="scan-line" aria-hidden="true" />
           <SceneErrorBoundary key={`${sceneKey}-${organ ?? "body"}`} onError={handleSceneError}>
             {heartMode
               ? <HeartScene onReady={handleReady} resetRequest={resetRequest} playing={playing} speed={speed}
@@ -488,6 +557,7 @@ export function TechnicalDemo() {
                     id: explorationTarget, visible: explorationVisible, parts: explorationIndex.meshes, envelope: explorationEnvelope,
                     selected: explorationPart, isolated: explorationIsolated, outline: explorationOutline, zoomed: explorationZoomed,
                     reset: resetRequest, view: viewRequest, annotation: annotationOverlay, onSelect: pickInAtlas, onReady: handleReady,
+                    hovered: hoverMeshes, hoverFocus: atlasHover?.source === "list", onHover: hoverFromScene, pointer: restingMouse,
                   } : undefined}
                   cell={cell ?? undefined} cellNavigation={cellMode && !cell ? { overlays: cellOverlays, open: openCell } : undefined}
                   systemView={systemMode ? { layer: systemLayer, selected: systemPart, isolated: systemIsolated, skin: systemSkin, flow,
@@ -497,8 +567,9 @@ export function TechnicalDemo() {
                     reset: resetRequest, view: viewRequest, annotation: annotationOverlay, onSelect: chooseBone, onReady: handleReady, onFit: setMassFit,
                   } : null} />}
           </SceneErrorBoundary>
+          <div className="hover-tip" ref={hoverTip} aria-hidden="true" data-visible={(explorationMode && hoverName && ready) || undefined}>{hoverName}</div>
           {!ready && !visibleError && <div className="loading-card" role="status"><span className="loading-orbit" /><strong>{waitingForIndex ? atlasText.loading : inspection.loading}</strong><p>{bodySource}</p></div>}
-          {visibleError && <div className="error-card" role="alert"><span>{body.failed}</span><strong>{visibleError}</strong><button onClick={retry}>{body.retry}</button></div>}
+          {visibleError && <div className="error-card" role="alert">{visibleError !== body.failed && <span>{body.failed}</span>}<strong>{visibleError}</strong><button onClick={retry}>{body.retry}</button></div>}
           {cellMode && !cell && ready && !error && cellIds.map((id) =>
             <div className={`scene-annotation cell-landmark cell-swatch-${id}`} ref={cellOverlays[id]} key={id}>
               <span className="annotation-line" aria-hidden="true" />
@@ -514,7 +585,12 @@ export function TechnicalDemo() {
             }}>{annotationName}{annotationId && <small>{annotationId}</small>}</button>
           </div>}
           {heartMode && playing && <div className="flow-overlay"><i style={{ animationDuration: `${2 / speed}s` }} /><i style={{ animationDuration: `${2 / speed}s` }} /><i style={{ animationDuration: `${2 / speed}s` }} /><span>{inspection.flow}</span></div>}
-          <div className="camera-tools">{!organ && !cell && <><button disabled={!ready || Boolean(error)} onClick={() => setViewRequest({ side: "front", nonce: Date.now() })}>{t.front}</button><button disabled={!ready || Boolean(error)} onClick={() => setViewRequest({ side: "back", nonce: Date.now() })}>{t.back}</button></>}<button disabled={!ready || Boolean(error)} onClick={recenter}>◎ {t.reset}</button></div>
+          <div className="camera-tools">
+            {!organ && !cell && <FacingSwitch front={t.front} back={t.back} disabled={!ready || Boolean(error)}
+              onView={(side) => setViewRequest({ side, nonce: Date.now() })} />}
+            <RecenterButton label={t.reset} disabled={!ready || Boolean(error)} onClick={recenter} />
+            <ViewerThemeToggle locale={locale} />
+          </div>
           {circulation && detailsButton}
           {!organ && !personalBody && !cellMode && !systemMode && !explorationMode && atlasBones && overlayStatus !== "ready" &&
             <div className="atlas-bones-status" role={overlayStatus === "error" ? "alert" : "status"}>
@@ -550,17 +626,17 @@ export function TechnicalDemo() {
               {isolatePart ? inspection.context : inspection.isolate}
             </button>}
           </div>}
-          {!circulation && <div className="viewer-tools"><span><b>Rotation</b> glisser</span><span><b>Zoom</b> molette / pincer</span></div>}
+          {!circulation && <div className={`viewer-tools ${hidingHints ? "hints-done" : ""}`} aria-hidden={hidingHints || undefined}><span><b>{t.rotate}</b> {t.rotateHint}</span><span><b>{t.zoom}</b> {t.zoomHint}</span></div>}
           {heartMode && <div className="heart-player"><button disabled={!ready || Boolean(error)} onClick={() => setPlaying((v) => !v)}>{playing ? t.pause : t.play}</button><label>{t.speed} <input type="range" min="0.5" max="2" step="0.25" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /></label></div>}
         </div>
         {circulation && <CirculationPlayer flow={flow} locale={locale} enabled={ready && !error && !systemIsolated} onChange={setFlow} />}
       </section>
 
       <aside id="structure-details" aria-labelledby="structure-heading" className={`right-panel ${rightOpen ? "panel-open" : ""}`}>
-        <button className="panel-close" aria-label="Fermer la fiche" onClick={() => {
+        <button className="panel-close" aria-label={t.closeDetails} onClick={() => {
           setRightOpen(false);
           detailsTrigger.current?.focus();
-        }}>×</button>
+        }}><Icon name="close" /></button>
         <div className="details-content" ref={detailsContent}>
         {cellMode ? <CellDetails id={cell} copy={cells} locale={locale} onReturn={() => openCell(null)} />
           : explorationMode ? <ExplorationDetails index={explorationIndex} body={explorationBody} target={explorationId} entry={explorationModel ?? undefined} selected={explorationPart}
@@ -569,7 +645,8 @@ export function TechnicalDemo() {
             onOpen={(id) => openExploration(id, true)} onSelect={chooseExplorationPart} onIsolate={() => {
               setExplorationIsolated((value) => !value);
               setExplorationZoomed(false);
-            }} onZoom={() => setExplorationZoomed((value) => !value)} onOutline={() => setExplorationOutline((value) => !value)} />
+            }} onZoom={() => setExplorationZoomed((value) => !value)} onOutline={() => setExplorationOutline((value) => !value)}
+            linked={hoverRow} onHover={hoverFromList} />
           : systemMode ? <SystemDetails layer={systemLayer} part={activeSystemPart} locale={locale} isolated={systemIsolated} skin={systemSkin}
             ready={ready && !error} onClear={clearSystemPart} onSkin={() => setSystemSkin((v) => !v)} onIsolate={() => {
               setSystemIsolated((v) => !v);
@@ -581,7 +658,7 @@ export function TechnicalDemo() {
         </> : <>
         {current ? <>
           <div className="structure-card">
-            <span className="section-kicker">Structure sélectionnée</span>
+            <span className="section-kicker">{t.selected}</span>
             <h2 id="structure-heading" tabIndex={-1} aria-live="polite">{activePartName ?? current.name[locale]}</h2>
             <p className="latin-name">{activePart && activePart !== current.fma ? current.name[locale] : current.latin}</p>
             <span className="review-chip">{t.provenance}</span>
@@ -590,9 +667,9 @@ export function TechnicalDemo() {
             {(!activePart || activePart === current.fma) && <p>{current.summary[locale]}</p>}
             {contextOrgan && (!activePart || activePart === current.fma) && <p>{inspection.singleMesh}</p>}
             <dl>
-              <div><dt>Identifiant</dt><dd>{activePart ?? current.fma}</dd></div>
+              <div><dt>{t.identifier}</dt><dd>{activePart ?? current.fma}</dd></div>
               {activeMeshCount !== null && <div><dt>{inspection.count}</dt><dd>{activeMeshCount}</dd></div>}
-              <div><dt>Source</dt><dd>BodyParts3D 4.0</dd></div>
+              <div><dt>{t.sourceLabel}</dt><dd>BodyParts3D 4.0</dd></div>
             </dl>
           </div>
           <div className="action-grid">
@@ -617,7 +694,7 @@ export function TechnicalDemo() {
         </> : <div className="empty-selection">{t.select}</div>}
         <div className="provenance-card">
           <span className="section-kicker">Provenance</span><p>BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC Attribution 4.0 International</a>.</p>
-          <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noreferrer">Source officielle</a>
+          <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noreferrer">{t.officialSource}</a>
           {!organ && atlasBones && <><p>{body.overlayNote}</p><a href="/assets/anatomy/bodyparts3d-skeletal-overlay.manifest.json">{body.geometry} ↗</a></>}
         </div>
         </>}
@@ -627,6 +704,6 @@ export function TechnicalDemo() {
       {!circulation && detailsButton}
     </div>
 
-    {learning && <div className="learning-modal" role="dialog" aria-modal="true"><div className="learning-card"><button className="modal-close" onClick={() => setLearning(null)}>×</button>{locale !== "fr" && <p className="translation-pending">Contenu guidé disponible en français · traduction {locale.toUpperCase()} en attente.</p>}{learning === "tour" ? <><span className="section-kicker">Étape {tourStep + 1} / {tour.length}</span><h2>{tour[tourStep].title}</h2><p>{tour[tourStep].body}</p><div className="modal-actions"><button disabled={tourStep === 0} onClick={() => setTourStep((v) => v - 1)}>Précédent</button><button onClick={() => tourStep === tour.length - 1 ? setLearning(null) : setTourStep((v) => v + 1)}>{tourStep === tour.length - 1 ? "Terminer" : "Suivant"}</button></div></> : quizStep < quiz.length ? <><span className="section-kicker">Question {quizStep + 1} / 10</span><h2>{quiz[quizStep][0]}</h2><div className="quiz-options">{quiz[quizStep].slice(1, 4).map((option, index) => <button key={String(option)} onClick={() => { setAnswers((value) => [...value, index]); setQuizStep((value) => value + 1); }}>{option}</button>)}</div></> : <><span className="section-kicker">{t.score}</span><h2>{score} / 10</h2><p>{score >= 8 ? "Très bon résultat." : "Explorez à nouveau les structures puis réessayez."}</p><button className="primary-action" onClick={() => { setQuizStep(0); setAnswers([]); }}>{t.restart}</button></>}</div></div>}
+    {learning && <LearningDialog key={learning} mode={learning} locale={locale} onClose={closeLearning} />}
   </main>;
 }

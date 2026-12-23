@@ -3,6 +3,10 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "../technical-demo/anatomyData";
+import { useViewerTheme, ViewerThemeToggle } from "../../components/viewerTheme";
+import { RecenterButton } from "../technical-demo/CameraControls";
+import { CameraDial } from "../technical-demo/CameraDial";
+import { ChamberLight } from "../technical-demo/ChamberLight";
 import { SceneErrorBoundary } from "../technical-demo/SceneErrorBoundary";
 import {
   brainAttribution, brainConcepts, brainGeometry, brainManifest, brainMeshIds, isBrainSelection,
@@ -19,6 +23,7 @@ export function BrainViewer({ copy, locale }: { copy: LabCopy; locale: Locale })
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const annotation = useRef<HTMLDivElement>(null);
+  const theme = useViewerTheme();
   const ready = useCallback(() => setStatus((state) => state === "loading" ? "ready" : state), []);
   const fail = useCallback(() => setStatus("error"), []);
 
@@ -47,19 +52,24 @@ export function BrainViewer({ copy, locale }: { copy: LabCopy; locale: Locale })
       <h2 id="brain-atlas">{copy.anatomy}</h2>
       <span className="lab-meta">BodyParts3D 4.0</span>
     </div>
-    <div className="lab-viewport" data-scene-state={status} data-selection={selected}
+    <div className="lab-viewport" data-viewer-theme={theme} data-scene-state={status} data-selection={selected}
       data-visible-meshes={status === "ready" ? (isolated ? selectionMeshes(selected).length : brainMeshIds.length) : 0}>
       {status !== "error" && <SceneErrorBoundary key={attempt} onError={fail}>
         <BrainScene selected={selected} isolated={isolated} reset={reset} annotation={annotation}
           onSelect={select} onReady={ready} onError={fail} />
       </SceneErrorBoundary>}
+      <ChamberLight />
+      <CameraDial front="" back="" markers={false} />
       {status === "loading" && <div className="lab-scene-message" role="status">{copy.load}</div>}
       {status === "error" && <div className="lab-scene-message" role="alert">
         <span>{copy.failure}</span><button type="button" onClick={retry}>{copy.retry}</button>
       </div>}
       {status === "ready" && <div className="lab-viewport-toolbar">
         <span role="status" className="lab-load-status">{copy.ready}</span>
-        <button type="button" onClick={() => setReset((value) => value + 1)}>{copy.recenter}</button>
+        <span className="lab-toolbar-actions">
+          <RecenterButton label={copy.recenter} onClick={() => setReset((value) => value + 1)} />
+          <ViewerThemeToggle locale={locale} />
+        </span>
       </div>}
       <div className="scene-annotation" ref={annotation} aria-hidden="true">
         <span className="annotation-line" /><span className="annotation-anchor" />

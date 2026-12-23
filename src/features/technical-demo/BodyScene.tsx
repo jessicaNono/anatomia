@@ -231,6 +231,8 @@ export function BodyScene({ representation, systemView, exploration, exploration
     <hemisphereLight args={["#f5feff", "#b9cbd3", exploration ? 0.92 : 1.28]} />
     <directionalLight position={[800, -900, 1700]} intensity={exploration ? 1.72 : 2.05} />
     <directionalLight position={[-900, 200, 900]} intensity={exploration ? 0.58 : 0.95} color="#77d4e5" />
+    {/* Back light: outlines the specimen against the dark viewer, like a lightbox. */}
+    <directionalLight position={[300, 2200, 900]} intensity={exploration ? 1.35 : 1.1} color="#a8e6f0" />
     <WebGLContextMonitor onError={onError} />
     <SceneErrorBoundary key={contentKey} onError={onError}>
       <Suspense fallback={null}>

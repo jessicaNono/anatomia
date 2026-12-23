@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { BrandMark } from "../../components/BrandMark";
 import { DonateLink } from "../../components/DonateLink";
+import { Icon } from "../../components/Icon";
 import { SourceLink } from "../../components/SourceLink";
 import type { Locale } from "../technical-demo/anatomyData";
 import { BrainViewer } from "./BrainViewer";
@@ -47,6 +49,7 @@ export function BrainLab() {
   const [error, setError] = useState<ProtocolError | null>(null);
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState<"completed" | "imported" | null>(null);
+  const [runKey, setRunKey] = useState(0);
   const copy = labCopy[locale];
   const dirty = JSON.stringify(draft) !== JSON.stringify(experiment.protocol);
 
@@ -60,6 +63,7 @@ export function BrainLab() {
     try {
       const next = simulate(protocol);
       setExperiment(next);
+      setRunKey((value) => value + 1);
       setDraft(next.protocol);
       setCursor(defaultCursor(next.protocol));
       setError(null);
@@ -84,8 +88,8 @@ export function BrainLab() {
   return <div className="brain-lab" lang={locale}>
     <header className="lab-header">
       <div className="lab-header-inner">
-        <Link className="lab-brand" href="/" aria-label={`Anatomia · ${copy.atlas}`}><span className="brand-mark">A</span><strong>Anatomia</strong></Link>
-        <Link className="lab-back" href="/">← {copy.atlas}</Link>
+        <Link className="lab-brand" href="/" aria-label={`Anatomia · ${copy.atlas}`}><BrandMark /><strong>Anatomia</strong></Link>
+        <Link className="lab-back" href="/"><Icon name="back" size={16} /> {copy.atlas}</Link>
         <div className="lab-language">
           <DonateLink locale={locale} />
           <select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
@@ -96,7 +100,7 @@ export function BrainLab() {
     </header>
     <main className="lab-content">
       <div className="lab-intro">
-        <div><h1>{copy.title}</h1><p>{copy.intro}</p></div>
+        <div><span className="lab-kicker"><b className="plate-tag" aria-hidden="true">Pl. VII</b>BodyParts3D · Wilson–Cowan</span><h1>{copy.title}</h1><p>{copy.intro}</p></div>
         <a href="#brain-method" className="lab-method-link">{copy.sources} <span aria-hidden="true">↓</span></a>
       </div>
       <p className="lab-scope">{copy.scope}</p>
@@ -104,7 +108,7 @@ export function BrainLab() {
         <BrainViewer copy={copy} locale={locale} />
         <section className="lab-card lab-results" aria-labelledby="brain-result">
           <div className="lab-card-heading"><h2 id="brain-result">{copy.response}</h2><span className="lab-meta">Wilson–Cowan</span></div>
-          <ResponsePlot experiment={experiment} copy={copy} locale={locale} cursor={cursor} onCursor={setCursor} />
+          <ResponsePlot experiment={experiment} copy={copy} locale={locale} cursor={cursor} onCursor={setCursor} runKey={runKey} />
           <div className="lab-export">
             <button type="button" onClick={() => download(experimentCsv(experiment), "text/csv;charset=utf-8", "anatomia-wilson-cowan.csv")}>{copy.csv} ↓</button>
             <button type="button" onClick={() => download(experimentJson(experiment), "application/json", "anatomia-wilson-cowan.json")}>{copy.json} ↓</button>

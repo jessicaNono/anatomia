@@ -1,4 +1,5 @@
 import type { Locale } from "../features/technical-demo/anatomyData";
+import { Icon } from "./Icon";
 
 const donationCopy = {
   fr: { label: "Faire un don", short: "Don", details: "Faire un don via PayPal pour soutenir le développement d’Anatomia (nouvel onglet)" },
@@ -21,8 +22,9 @@ export function DonateLink({ locale }: { locale: Locale }) {
   const copy = donationCopy[locale];
   return <a className="donation-link" href={donateUrl.href} target="_blank" rel="noopener noreferrer"
     aria-label={copy.details} title={copy.details}>
+    <span className="donation-heart" aria-hidden="true"><Icon name="heart" size={15} /></span>
     <span className="donation-label">{copy.label}</span>
     <span className="donation-short" aria-hidden="true">{copy.short}</span>
-    <span className="donation-arrow" aria-hidden="true">↗</span>
+    <span className="donation-arrow" aria-hidden="true"><Icon name="arrowOut" size={14} /></span>
   </a>;
 }
