@@ -19,4 +19,7 @@ if hashlib.sha256(raw).hexdigest() != "996ff3187cd8f4ac95dcfcc8c49daa8907c59e291
     raise ValueError("Source changed")
 rows = list(csv.reader(io.StringIO(raw.decode("utf8"))))
 row = dict(zip(rows[10], rows[12], strict=True))
-print([row[f"AS/{i}/ID"] for i in range(1, 6)], row["CT/1/LABEL"], row["CT/1/ID"])
+path = [row[f"AS/{i}/ID"] for i in range(1, 6)]
+if path != ["UBERON:0002113", "UBERON:0001225", "UBERON:0002189", "UBERON:0004188", "UBERON:0005751"] or row["CT/1/ID"] != "CL:0000653":
+    raise ValueError("Check cell and anatomical path against the cited record")
+print(path, row["CT/1/LABEL"], row["CT/1/ID"])

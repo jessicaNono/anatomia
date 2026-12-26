@@ -4,39 +4,67 @@ import { pathToFileURL } from "node:url";
 import { digest, pilot, poolFor } from "./renal.mjs";
 
 export function packet(panel, query, scene, slot) {
-  const q = panel.queries.find(q => q.id === query);
-  if (!q || !["A","B","C"].includes(slot) || !/^[a-f0-9]{64}$/.test(scene)) throw Error("Invalid task");
-  const candidates = poolFor(panel,q).map(r => r.key);
-  for (let i=candidates.length-1;i>0;i--) {
-    const j=randomInt(i+1);
-    [candidates[i],candidates[j]]=[candidates[j],candidates[i]];
+  const q = panel.queries.find((q) => q.id === query);
+  if (!q || !["A", "B", "C"].includes(slot) || !/^[a-f0-9]{64}$/.test(scene)) throw Error("Invalid task");
+  const candidates = poolFor(panel, q).map((r) => r.key);
+  for (let i = candidates.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
   }
-  const task = digest(JSON.stringify([panel,query,scene]));
-  return { schema:"anatomia.decision.v1", task, scene, slot, source:q.source, candidates };
+  const task = digest(JSON.stringify([panel, query, scene]));
+  return { schema: "anatomia.decision.v1", task, scene, slot, source: q.source, candidates };
 }
 
 export function record(task, decision) {
   const { status, keys, reason } = decision;
-  if (decision.task !== task.task || decision.slot !== task.slot || decision.scene !== task.scene ||
-      decision.schema !== task.schema || !["set","absent","unresolved","out-of-scope"].includes(status) ||
-      !Array.isArray(keys) || keys.some(k => !task.candidates.includes(k)) || new Set(keys).size !== keys.length ||
-      (status==="set") !== !!keys.length || typeof reason !== "string" || !reason.trim() || reason.length > 500) {
+  if (
+    decision.task !== task.task ||
+    decision.slot !== task.slot ||
+    decision.scene !== task.scene ||
+    decision.schema !== task.schema ||
+    !["set", "absent", "unresolved", "out-of-scope"].includes(status) ||
+    !Array.isArray(keys) ||
+    keys.some((k) => !task.candidates.includes(k)) ||
+    new Set(keys).size !== keys.length ||
+    (status === "set") !== !!keys.length ||
+    typeof reason !== "string" ||
+    !reason.trim() ||
+    reason.length > 500
+  ) {
     throw Error("Invalid review record");
   }
-  return { schema:task.schema, task:task.task, slot:task.slot, scene:task.scene, status, keys:[...keys].sort(), reason };
+  return {
+    schema: task.schema,
+    task: task.task,
+    slot: task.slot,
+    scene: task.scene,
+    status,
+    keys: [...keys].sort(),
+    reason,
+  };
 }
 
 export function reconcile(panel, query, scene, submissions) {
-  const history = { A:[], B:[], C:[] };
+  const history = { A: [], B: [], C: [] };
   for (const decision of submissions) {
-    const checked = record(packet(panel,query,scene,decision.slot),decision);
+    const checked = record(packet(panel, query, scene, decision.slot), decision);
+    if (checked.slot === "C" && (!history.A.length || !history.B.length)) {
+      throw Error("Both independent records are needed first");
+    }
+    if (checked.slot !== "C" && history.C.length) {
+      throw Error("Review changed after arbitration. Start a new comparison with the revised records.");
+    }
     history[checked.slot].push(checked);
   }
-  const [a,b,c] = Object.values(history).map(rows => rows.at(-1));
-  if (c && (!a || !b)) throw Error("Both independent records are needed first");
-  const agreement = !a || !b ? null : a.status === b.status && JSON.stringify(a.keys)===JSON.stringify(b.keys);
-  return { query, history, agreement, missing: ["A","B"].filter(k => !history[k].length),
-    outcome: c ?? (agreement ? a : null) };
+  const [a, b, c] = Object.values(history).map((rows) => rows.at(-1));
+  const agreement = !a || !b ? null : a.status === b.status && JSON.stringify(a.keys) === JSON.stringify(b.keys);
+  return {
+    query,
+    history,
+    agreement,
+    missing: ["A", "B"].filter((k) => !history[k].length),
+    outcome: c ?? (agreement ? a : null),
+  };
 }
 
 function form(task) {
@@ -48,7 +76,7 @@ label,button,select{display:block;padding:.6rem;font:inherit}label:hover{backgro
 <label>Decision<select required name="status"><option value="">Choose…</option><option>set</option><option>absent</option><option>unresolved</option><option>out-of-scope</option></select></label>
 <label>Reason <textarea name="reason" required maxlength="500"></textarea></label><button>Download local record</button></form>
 <script>
-const task = ${JSON.stringify(task).replaceAll("<","\\u003c")};
+const task = ${JSON.stringify(task).replaceAll("<", "\\u003c")};
 document.getElementById("source").textContent=task.source.join(", ")+" · Scene SHA-256 "+task.scene;
 for(const key of task.candidates){
  const label=document.createElement("label"), box=document.createElement("input");
@@ -68,12 +96,24 @@ document.querySelector("form").onsubmit=e=>{
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [mode,query,file,...args]=process.argv.slice(2);
-  const scene=digest(readFileSync(file)), panel=pilot();
-  if (mode==="prepare") {
-    const [slot,output]=args;
-    writeFileSync(output,form(packet(panel,query,scene,slot)),{flag:"wx"});
-  } else if (mode==="compare") {
-    console.log(JSON.stringify(reconcile(panel,query,scene,args.map(f=>JSON.parse(readFileSync(f)))),null,2));
+  const [mode, query, file, ...args] = process.argv.slice(2);
+  const scene = digest(readFileSync(file)),
+    panel = pilot();
+  if (mode === "prepare") {
+    const [slot, output] = args;
+    writeFileSync(output, form(packet(panel, query, scene, slot)), { flag: "wx" });
+  } else if (mode === "compare") {
+    console.log(
+      JSON.stringify(
+        reconcile(
+          panel,
+          query,
+          scene,
+          args.map((f) => JSON.parse(readFileSync(f))),
+        ),
+        null,
+        2,
+      ),
+    );
   } else throw Error("Use prepare or compare");
 }
