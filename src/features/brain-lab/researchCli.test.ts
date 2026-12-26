@@ -51,3 +51,17 @@ it("rejects ambiguous inputs and inconsistent model metadata before writing resu
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+it("verifies replay offline and detects altered files", () => {
+  const root = mkdtempSync(join(tmpdir(), "anatomia-verify-"));
+  try {
+    const dir = run(root, "--preset", "train");
+    expect(JSON.parse(run(root, "--verify", dir)).mode).toBe("exact");
+    expect(JSON.parse(run(root, "--verify", dir, "--numeric")).mode).toBe("numeric");
+    const path = join(dir, "series.csv");
+    writeFileSync(path, readFileSync(path, "utf8").replace("0,", "1,"));
+    expect(() => run(root, "--verify", dir)).toThrow(/Checksum mismatch/);
+    writeFileSync(join(dir,"summary.json"), "{}");
+    expect(() => run(root, "--verify", dir)).toThrow(/Summary digest/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}, 20000);
