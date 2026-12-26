@@ -1,3 +1,4 @@
+import type { CameraBridge } from "./replay";
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
@@ -22,6 +23,7 @@ const skipRaycast = () => {};
 type Parts = Record<string, ExplorationMesh>;
 
 export type ExplorationSceneProps = {
+  cameraBridge?: RefObject<CameraBridge>;
   id: string;
   visible: string[];
   parts: Parts;
@@ -276,7 +278,7 @@ function HoverProbe({ onHover, resting }: { onHover(id: string | null): void; re
   return null;
 }
 
-export function ExplorationScene({ visible, parts, envelope, selected, isolated, outline, zoomed, reset, view, annotation, onSelect, onReady,
+export function ExplorationScene({ cameraBridge, visible, parts, envelope, selected, isolated, outline, zoomed, reset, view, annotation, onSelect, onReady,
   hovered, hoverFocus = false, onHover, pointer }: ExplorationSceneProps) {
   const hoveredSet = useMemo(() => hovered?.length ? new Set(hovered) : noHover, [hovered]);
   // Only fade the model when the hovered structure is actually on screen.
@@ -305,7 +307,7 @@ export function ExplorationScene({ visible, parts, envelope, selected, isolated,
       selected={selected} annotation={annotation} onSelect={onSelect} hovered={hoveredSet} hoverFocus={focusing} />)}
     {onHover && <HoverProbe onHover={onHover} resting={pointer} />}
     <AdaptiveNear box={focus} />
-    <SceneCamera box={focus} direction={front} overview={!isolated} upright={focus === overview} resetRequest={reset} viewRequest={view} />
+    <SceneCamera bridge={cameraBridge} box={focus} direction={front} overview={!isolated} upright={focus === overview} resetRequest={reset} viewRequest={view} />
     <FrameStatus onReady={onReady} detail={detail} />
   </>;
 }
