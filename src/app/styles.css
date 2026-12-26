@@ -1214,3 +1214,8 @@ button > .icon:only-child { margin-inline: auto; }
 /* Form controls don't inherit word spacing by default; long placeholders end in an ellipsis rather than a cut glyph. */
 :is(button, input, select, textarea) { word-spacing: inherit; }
 .search-field input { text-overflow: ellipsis; }
+
+.scene-files.exploration-parts { margin: 0 0 12px; border-bottom: 1px solid var(--hair); }
+.scene-files.exploration-parts summary { color: var(--accent); font-size: var(--control-text); padding: 8px 0; }
+.scene-files .body-bone-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.scene-files [role="status"] { display: block; margin: 6px 0; color: var(--muted); font-size: var(--control-text); }
