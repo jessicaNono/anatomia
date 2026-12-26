@@ -5,7 +5,7 @@ import { packet, reconcile } from "./review.mjs";
 import { score, predict } from "./benchmark.mjs";
 
 it("scores exact sets, abstentions, side errors and unresolved cases with separate denominators", () => {
-  const p = pilot(),
+  const p = { ...pilot(), status: "fixture" },
     q = p.queries[0],
     scene = digest("fixture");
   const pool = poolFor(p, q),
@@ -30,6 +30,7 @@ it("scores exact sets, abstentions, side errors and unresolved cases with separa
     b = make(p.queries[1], "absent"),
     c = make(p.queries[2], "unresolved");
   const report = score(p, [a, b, c]);
+  expect(() => score(pilot(), [a])).toThrow(/Invalid review/);
   expect(report.agreement).toEqual({ hits: 3, total: 3, fraction: 1 });
   expect(report.context.exact.fraction).toBe(1);
   expect(report.direct.exact.fraction).toBe(0);
@@ -38,6 +39,9 @@ it("scores exact sets, abstentions, side errors and unresolved cases with separa
   expect(report.direct.oppositeSide.hits).toBe(2);
   expect(report.missingPairs).toBe(21);
   expect(report.paired[0].difference).toBe(1);
+  const direct = predict(pool, q, false).keys;
+  expect(score(p, [make(q, "set", direct)]).paired[0].difference).toBe(-1);
+  expect(score(p, [make(q, "set", [one.key])]).paired[0].difference).toBe(0);
   expect(score(p, []).direct.exact.fraction).toBeNull();
   expect(() => score(p, [a, a])).toThrow();
   expect(() => score(p, [{ ...a, history: { ...a.history, B: a.history.A } }])).toThrow(/slot/);
