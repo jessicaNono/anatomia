@@ -1,3 +1,4 @@
+import { KidneyEvidence } from "./KidneyEvidence";
 import { useMemo, useState, type CSSProperties } from "react";
 import type { Locale } from "../technical-demo/anatomyData";
 import { bodyCopy } from "./bodyCopy";
@@ -206,6 +207,9 @@ export function ExplorationDetails({ index, body, target, entry, selected, title
         </>}
         {selected && <button type="button" onClick={() => onSelect(null)}>{copy.clear}</button>}
       </div>
+      {index.frame && target && (entry.ontologyId === "UBERON:0002113" || entry.ontologyId === "UBERON:0002189" ||
+        mesh?.ontologyId === "UBERON:0002189") &&
+        <KidneyEvidence id={mesh ? mesh.ontologyId : entry.ontologyId} locale={locale} />}
       {target && reference && <p className="atlas-position-note">{copy.inContext}</p>}
       {target && entry.initial && entry.initial.length < entry.meshes.length && <p className="atlas-position-note">{copy.undisplayed}</p>}
       {entry.children.length > 0 && <details className="exploration-parts" open={Boolean(target)}>
