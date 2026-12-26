@@ -204,11 +204,21 @@ async function checkSheet(send, width, height, organ = "Vessie") {
   // The WebGL canvas is resized once when the sheet closes, not on every frame or in two steps.
   const sizes = await page.evaluate(`(async () => {
     const canvas = document.querySelector(".viewer-canvas canvas"), sizes = [];
-    const observer = new ResizeObserver(() => sizes.push(canvas.clientHeight));
+    let notify;
+    const observer = new ResizeObserver(() => {
+      sizes.push(canvas.clientHeight);
+      notify?.();
+    });
+    const nextSize = () => new Promise(resolve => {
+      const deadline = setTimeout(() => resolve(false), 6000);
+      notify = () => { clearTimeout(deadline); resolve(true); };
+    });
     observer.observe(canvas);
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    if (!await nextSize()) { observer.disconnect(); return sizes; }
+    const changed = nextSize();
     document.querySelector(".right-panel .panel-close").click();
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    // Keep observing for a second resize even on a slow software renderer.
+    if (await changed) await new Promise((resolve) => setTimeout(resolve, 900));
     observer.disconnect();
     return sizes;
   })()`);
@@ -254,10 +264,11 @@ async function checkHover(send) {
   check(await page.evaluate(label) === "", "controls: no label over the toolbar");
 
   await page.move(x, y);
-  await sleep(500);
+  await page.until(`(${label}) !== ""`, "label at the click position", 6000);
   const beforeClick = await page.evaluate(label);
   await page.press(x, y);
-  await sleep(2500);
+  await page.until(`document.querySelector(".viewer-title h1")?.textContent.startsWith(${JSON.stringify(beforeClick)})`,
+    "selection matching the hover label", 6000);
   const title = await page.evaluate(`document.querySelector(".viewer-title h1").textContent`);
   check(beforeClick !== "" && title.startsWith(beforeClick), "click: selects the organ the label named", { beforeClick, title });
   await page.close();
