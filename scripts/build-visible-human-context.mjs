@@ -1,3 +1,4 @@
+import { parseCrosswalk } from "./research/crosswalk.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -51,16 +52,7 @@ async function save(name, bytes) {
   }
 }
 
-function parseCrosswalk(raw) {
-  const labels = new Map();
-  for (const row of raw.toString("utf8").trim().split(/\r?\n/).slice(1)) {
-    const cells = Array.from(row.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g), (match) =>
-      (match[1]?.replaceAll('""', '"') ?? match[2]).trim());
-    const [node, id, label] = cells;
-    if (node && label && !labels.has(node)) labels.set(node, { name: label, ontologyId: /^(?:UBERON|FMA):\d+$/.test(id) ? id : null });
-  }
-  return labels;
-}
+
 
 const colors = {
   nervous: "#ae91a8", respiratory: "#cc8c92", heart: "#a84053", vessel: "#a64454", digestive: "#c98e62",
@@ -96,7 +88,9 @@ async function assemble(sex, initial) {
       ![url, crosswalkUrl].every((link) => distributions.includes(link)) || sha256(raw) !== sourceHashes[sex].glb ||
       sha256(crosswalk) !== sourceHashes[sex].tables) throw new Error(`Unverified ${reference} input`);
 
-  const labels = parseCrosswalk(crosswalk);
+  const { labels, sidecar } = parseCrosswalk(crosswalk, {
+    reference, version, crosswalkUrl, sha256: sourceHashes[sex].tables, license, credits,
+  });
   const { scene, parser } = await new GLTFLoader().parseAsync(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength), "");
   scene.updateMatrixWorld(true);
   const nodeName = (node) => parser.json.nodes[parser.associations.get(node)?.nodes]?.name ?? node.name;
@@ -231,6 +225,11 @@ async function assemble(sex, initial) {
     changes: "Baked source transforms, metres to millimetres and Y-up to Z-up, vertex welding, simplification with locked borders, derived normals and display palette" } };
   const frame = { sex, overview, skin: skinId, reference, systems };
   await save(`${sex}-${version}.json`, Buffer.from(JSON.stringify({ frame, meshes, concepts, references }) + "\n"));
+  if (process.argv.includes("--evidence")) {
+    await mkdir("results/crosswalk", { recursive: true });
+    await writeFile(join("results/crosswalk", reference + ".json"),
+      JSON.stringify({ ...sidecar, excludedNodes }, null, 2) + "\n");
+  }
   console.log(`${reference} catalogue: ${Object.keys(meshes).length} surfaces, ${overviewParts.length} in the overview, ${excludedNodes.length} unshown placental surfaces`);
 }
 
