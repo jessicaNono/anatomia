@@ -3,6 +3,33 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { digest, pilot, poolFor } from "./renal.mjs";
 
+// Check the source group before distributing a form. The viewer checks the full pose on import.
+export function reviewScene(panel, query, bytes) {
+  const q = panel.queries.find((row) => row.id === query);
+  if (!q || bytes.length > 256000) throw Error("Unknown query or oversized scene");
+  const scene = JSON.parse(bytes);
+  const catalogue = JSON.parse(readFileSync(panel.inputs[q.from].file));
+  if (
+    scene?.schema !== "anatomia.scene.v1" ||
+    scene.version !== "HRA United v1.10" ||
+    scene.frame !== "atlas-mm-Z-up" ||
+    scene.body !== q.from ||
+    scene.catalogue !== digest(JSON.stringify(catalogue))
+  ) {
+    throw Error("Export the source scene from the matching United catalogue");
+  }
+  const group = catalogue.concepts[scene.target];
+  const members = group?.meshes ?? (Object.hasOwn(catalogue.meshes, scene.target) ? [scene.target] : []);
+  const shown = scene.isolated && scene.selected ? [scene.selected] : [...(group?.initial ?? members), scene.selected];
+  if (
+    !Array.isArray(scene.visible) ||
+    !q.source.every((key) => members.includes(key) && scene.visible.includes(key) && shown.includes(key))
+  ) {
+    throw Error("The view must show every source mesh. Open its specific group before exporting.");
+  }
+  return digest(bytes);
+}
+
 export function packet(panel, query, scene, slot) {
   const q = panel.queries.find((q) => q.id === query);
   if (!q || !["A", "B", "C"].includes(slot) || !/^[a-f0-9]{64}$/.test(scene)) throw Error("Invalid task");
@@ -12,7 +39,8 @@ export function packet(panel, query, scene, slot) {
     [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
   }
   const task = digest(JSON.stringify([panel, query, scene]));
-  return { schema: "anatomia.decision.v1", task, scene, slot, source: q.source, candidates };
+  const schema = panel.status === "fixture" ? "anatomia.fixture.v1" : "anatomia.decision.v1";
+  return { schema, task, scene, slot, source: q.source, candidates };
 }
 
 export function record(task, decision) {
@@ -97,8 +125,8 @@ document.querySelector("form").onsubmit=e=>{
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [mode, query, file, ...args] = process.argv.slice(2);
-  const scene = digest(readFileSync(file)),
-    panel = pilot();
+  const panel = pilot();
+  const scene = reviewScene(panel, query, readFileSync(file));
   if (mode === "prepare") {
     const [slot, output] = args;
     writeFileSync(output, form(packet(panel, query, scene, slot)), { flag: "wx" });
