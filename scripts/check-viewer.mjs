@@ -116,7 +116,7 @@ const ready = `document.querySelector(".viewer-canvas").dataset.sceneState === "
 const label = `document.querySelector(".hover-tip[data-visible]")?.textContent ?? ""`;
 
 /** At the end of the mobile strip, the reference picker and browse button must remain separate tap targets. */
-async function checkAtlasStrip(page, width, height) {
+async function checkAtlasStrip(page, width, height, language = "fr") {
   const result = await page.evaluate(`(async () => {
     await document.fonts.ready;
     const strip = document.querySelector(".viewer-strip");
@@ -134,7 +134,8 @@ async function checkAtlasStrip(page, width, height) {
       picker: a.width, browse: b.width, gap: b.left - a.right,
     };
   })()`);
-  check(result.ok, `atlas controls ${width}x${height}: readable and reachable`, result);
+  if (!result.ok || width === 396) await page.shot(`atlas-${width}x${height}-${language}`);
+  check(result.ok, `atlas controls ${language} ${width}x${height}: readable and reachable`, result);
 }
 
 /** With the details sheet open on a phone, the isolated organ's anchor and label stay visible and reachable. */
@@ -143,6 +144,18 @@ async function checkSheet(send, width, height, organ = "Vessie") {
   const name = `sheet ${width}x${height} (${organ})`;
   await page.open();
   await checkAtlasStrip(page, width, height);
+  if (width === 396) {
+    for (const language of ["de", "fr"]) {
+      await page.evaluate(`(() => {
+        const select = document.querySelector(".language-button");
+        select.value = "${language}";
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      })()`);
+      const expected = language === "de" ? "Körperteile durchsuchen" : "Parcourir les parties";
+      await page.until(`document.querySelector(".atlas-mobile-entry").textContent === "${expected}"`, expected);
+      if (language === "de") await checkAtlasStrip(page, width, height, language);
+    }
+  }
   await page.until(clickText(".body-view-switch button", "Organes"), "Organes tab");
   await page.until(`${ready} && document.querySelector(".viewer-canvas").dataset.viewMode === "organs"`, "organs view");
   await page.evaluate(`document.querySelector(".mobile-panel-button").click()`);
@@ -265,7 +278,7 @@ try {
   const only = process.argv[2];
   if (only !== "hover") {
     // Cover both sides of the short-screen breakpoint and a wrapping, two-line organ name.
-    const phones = [[320, 568], [360, 640], [375, 667], [390, 844],
+    const phones = [[320, 568], [360, 640], [375, 667], [390, 844], [396, 756],
       [320, 760], [320, 761], [320, 768, "Cerveau (encéphale)"]];
     // Two pages at a time: software WebGL is CPU-bound.
     for (let index = 0; index < phones.length; index += 2) {
