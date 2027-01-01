@@ -51,3 +51,36 @@ it("rejects ambiguous inputs and inconsistent model metadata before writing resu
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+it("verifies replay offline and detects altered files", () => {
+  const root = mkdtempSync(join(tmpdir(), "anatomia-verify-"));
+  try {
+    const dir = run(root, "--preset", "train");
+    expect(JSON.parse(run(root, "--verify", dir)).mode).toBe("exact");
+    expect(JSON.parse(run(root, "--verify", dir, "--numeric")).mode).toBe("numeric");
+    const path = join(dir, "series.csv");
+    writeFileSync(path, readFileSync(path, "utf8").replace("0,", "1,"));
+    expect(() => run(root, "--verify", dir)).toThrow(/Checksum mismatch/);
+    writeFileSync(join(dir,"summary.json"), "{}");
+    expect(() => run(root, "--verify", dir)).toThrow(/Summary digest/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}, 20000);
+
+it("keeps solver metadata mandatory during numeric replay even with consistent digests", () => {
+  const root = mkdtempSync(join(tmpdir(), "anatomia-metadata-"));
+  try {
+    const dir = run(root);
+    const protocol = JSON.parse(readFileSync(join(dir, "protocol.json"), "utf8"));
+    delete protocol.solver;
+    const updated = JSON.stringify(protocol);
+    const summary = JSON.parse(readFileSync(join(dir, "summary.json"), "utf8"));
+    summary.sha256["protocol.json"] = createHash("sha256").update(updated).digest("hex");
+    const meta = JSON.stringify(summary);
+    writeFileSync(join(dir, "protocol.json"), updated);
+    writeFileSync(join(dir, "summary.json"), meta);
+    writeFileSync(join(dir, "summary.sha256"), createHash("sha256").update(meta).digest("hex"));
+    expect(() => run(root, "--verify", dir, "--numeric")).toThrow(/protocol metadata/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
