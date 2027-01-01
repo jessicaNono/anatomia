@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
+import Link from "next/link";
 import type { Locale } from "../technical-demo/anatomyData";
 import { bodyCopy } from "./bodyCopy";
 import { buildExplorationSearch, explorationBodies, explorationCatalogueUrl, explorationName, explorationRegions,
@@ -187,6 +188,9 @@ export function ExplorationDetails({ index, body, target, entry, selected, title
       {entry && <p className="atlas-identifiers">{[mesh?.ontologyId ?? entry.ontologyId, selected?.startsWith("FJ") ? selected : target?.startsWith("FJ") ? target : null].filter(Boolean).join(" · ")}</p>}
       <span className="review-chip">{copy.education}</span>
     </div>}
+    {welcome && <Link className="atlas-lab-entry" href={`/experience-01?lang=${locale}`} prefetch={false}>
+      {{fr:"Expérience 01 · Le rein",en:"Experiment 01 · Kidney",de:"Experiment 01 · Niere"}[locale]} <span aria-hidden="true">↗</span>
+    </Link>}
     {welcome && starts.length > 0 && <nav className="atlas-starts" aria-label={copy.startWith}>
       <span className="section-kicker">{copy.startWith}</span>
       <ul>{starts.map(({ id, name, count }, position) => <li key={id}>
