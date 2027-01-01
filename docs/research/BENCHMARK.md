@@ -1,0 +1,5 @@
+# Retrieval benchmark
+
+Use `node scripts/research/benchmark.mjs comparison1.json comparison2.json` with [independent comparisons](INDEPENDENT_REVIEW.md). No arguments yields only predictions and missing counts. The scorer reconstructs decisions from their history. Check the original scene and record provenance independently before admitting a comparison. Freeze the panel, commit, predictions, query order and scoring document before unblinding.
+
+The primary contrast is context minus direct exact-set agreement, grouped by concept. Count abstentions against resolvable queries. Coverage and opposite-side rates use all resolved positives and negatives. Unresolved decisions, missing pairs, exclusions and absences are reported separately. An empty denominator yields null. The pilot has six concepts, too few for a reliable interval. For a powered replication resample whole concepts, retaining both directions and repeated instances. Report ties, regressions and missingness. The withheld controls test a technical exclusion rule. Neither these controls nor test fixtures provide reference anatomy.
