@@ -68,18 +68,12 @@ function Models(props: Props) {
   );
   useLayoutEffect(() => {
     camera.up.set(0, 0, 1);
-    camera.position.set(0, -850, 0);
+    camera.position.set(0, side > 0 ? 850 : -850, 0);
     camera.lookAt(0, 0, 0);
     setZoom(camera, baseZoom);
     camera.updateProjectionMatrix();
     invalidate();
-  }, [baseZoom, camera, invalidate, reset]);
-  useLayoutEffect(() => {
-    if (!side) return;
-    camera.position.set(0, side > 0 ? 850 : -850, 0);
-    camera.lookAt(0, 0, 0);
-    invalidate();
-  }, [camera, invalidate, side]);
+  }, [baseZoom, camera, invalidate, reset, side]);
   useFrame(({ camera }) => onCamera(camera.position.clone().normalize().toArray(), camera.zoom / baseZoom));
   const cut = !pair && !preview;
   const rendered = preview

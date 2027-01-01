@@ -157,7 +157,30 @@ try {
         if (arm === "A") {
           await button("Dos").tap();
           assert.equal(await button("Dos").getAttribute("aria-pressed"), "true");
+          // A responsive reframe must keep the actual projection in sync with the button.
+          const canvas = page.locator("canvas");
+          const plate = async () => {
+            // Wait for React, the on-demand WebGL draw and the browser compositor.
+            await page.evaluate(() => new Promise((resolve) => {
+              requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            }));
+            const box = await canvas.boundingBox();
+            return page.screenshot({
+              clip: { x: box.x, y: box.y + box.height * 0.25, width: box.width, height: box.height / 2 },
+            });
+          };
+          const initialWidth = await canvas.evaluate((el) => el.width);
+          await page.setViewportSize({ width: 375, height: 790 });
+          await page.waitForFunction((w) => document.querySelector("canvas").width < w, initialWidth);
+          await page.setViewportSize({ width: 1440, height: 940 });
+          await page.waitForFunction((w) => document.querySelector("canvas").width === w, initialWidth);
+          const resizedBack = await plate();
           await button("Face").tap();
+          const front = await plate();
+          await button("Dos").tap();
+          const back = await plate();
+          assert(!front.equals(back), "Front and back projections should differ");
+          assert(resizedBack.equals(back), "Resizing changed the selected back projection");
         } else assert.equal(await button("Détacher").count(), 0);
         page.once("dialog", (d) => d.accept());
         await button("× Quitter").click();
