@@ -44,5 +44,6 @@ it("scores exact sets, abstentions, side errors and unresolved cases with separa
   expect(score(p, [make(q, "set", [one.key])]).paired[0].difference).toBe(0);
   expect(score(p, []).direct.exact.fraction).toBeNull();
   expect(() => score(p, [a, a])).toThrow();
+  expect(() => score(p, [{ ...a, history: { ...a.history, D: a.history.A } }])).toThrow(/slot/);
   expect(() => score(p, [{ ...a, history: { ...a.history, B: a.history.A } }])).toThrow(/slot/);
 });

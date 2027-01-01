@@ -23,7 +23,10 @@ export function score(panel, comparisons) {
   const records = new Map();
   for (const { query, history } of comparisons) {
     if (records.has(query)) throw Error("Duplicate query");
-    const logs = ["A", "B", "C"].flatMap((k) => {
+    const slots = ["A", "B", "C"];
+    if (!history || Object.keys(history).some((key) => !slots.includes(key)))
+      throw Error("Unexpected reviewer slot");
+    const logs = slots.flatMap((k) => {
       if (!Array.isArray(history[k]) || history[k].some((d) => d.slot !== k))
         throw Error("Unexpected reviewer slot");
       return history[k];
