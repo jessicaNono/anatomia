@@ -17,6 +17,8 @@ import { bodyCopy } from "../body-atlas/bodyCopy";
 import { ExplorationBodyPicker, ExplorationCatalog, ExplorationDetails, explorationCopy } from "../body-atlas/ExplorationPanels";
 import { explorationEntry, explorationName, visibleExplorationMeshes, type ExplorationBody } from "../body-atlas/explorationCatalog";
 import { restingPointer, type Pointer } from "../body-atlas/hoverTracker";
+import { SceneFiles } from "../body-atlas/SceneFiles";
+import type { CameraBridge } from "../body-atlas/replay";
 import { useExplorationIndex } from "../body-atlas/useExplorationIndex";
 import { CirculationPlayer, SystemCatalog, SystemDetails, SystemLayerPicker } from "../body-systems/SystemPanels";
 import { systemCopy, systemPartName, type FlowSettings, type SystemLayer } from "../body-systems/systemCatalog";
@@ -53,6 +55,7 @@ export function TechnicalDemo() {
   const [locale, setLocale] = useState<Locale>("fr");
   const [bodyMode, setBodyMode] = useState<BodyMode>("exploration");
   const [explorationBody, setExplorationBody] = useState<ExplorationBody>("male");
+  const atlasCamera = useRef<CameraBridge>({});
   const [explorationHistory, setExplorationHistory] = useState<string[]>([]);
   const [explorationPart, setExplorationPart] = useState<string | null>(null);
   const [explorationIsolated, setExplorationIsolated] = useState(false);
@@ -130,7 +133,7 @@ export function TechnicalDemo() {
   const contextIds = contextOrgan ? organConcepts(contextOrgan) : [];
   const cellMode = !organ && bodyMode === "cells";
   const explorationMode = !organ && bodyMode === "exploration";
-  const { index: explorationIndex, failed: explorationFailed, retry: retryExplorationIndex } = useExplorationIndex(explorationMode, explorationBody);
+  const { index: explorationIndex, failed: explorationFailed, resolve, remember, retry: retryExplorationIndex } = useExplorationIndex(explorationMode, explorationBody);
   const explorationId = explorationHistory.at(-1) ?? null;
   const explorationHome = explorationIndex?.frame?.overview ?? "FMA20394";
   const explorationTarget = explorationId ?? explorationHome;
@@ -554,7 +557,7 @@ export function TechnicalDemo() {
                   annotationOverlay={annotationOverlay} resetRequest={resetRequest} viewRequest={viewRequest} onSelect={selectFromBody}
                   onReady={handleReady} onError={handleSceneError} showAtlasBones={!cellMode && !explorationMode && atlasBones} overlayAttempt={overlayAttempt}
                   explorationPending={explorationMode} exploration={explorationMode && explorationModel && explorationIndex && explorationEnvelope ? {
-                    id: explorationTarget, visible: explorationVisible, parts: explorationIndex.meshes, envelope: explorationEnvelope,
+                    cameraBridge: atlasCamera, id: explorationTarget, visible: explorationVisible, parts: explorationIndex.meshes, envelope: explorationEnvelope,
                     selected: explorationPart, isolated: explorationIsolated, outline: explorationOutline, zoomed: explorationZoomed,
                     reset: resetRequest, view: viewRequest, annotation: annotationOverlay, onSelect: pickInAtlas, onReady: handleReady,
                     hovered: hoverMeshes, hoverFocus: atlasHover?.source === "list", onHover: hoverFromScene, pointer: restingMouse,
@@ -638,6 +641,25 @@ export function TechnicalDemo() {
           detailsTrigger.current?.focus();
         }}><Icon name="close" /></button>
         <div className="details-content" ref={detailsContent}>
+        {explorationMode && explorationIndex && <SceneFiles key={explorationBody} locale={locale} index={explorationIndex}
+          camera={atlasCamera} ready={ready && !error} resolve={resolve}
+          state={{ body: explorationBody, target: explorationId, selected: explorationPart, visible: explorationVisible,
+            isolated: explorationIsolated, outline: explorationOutline, zoomed: explorationZoomed }}
+          restore={scene => {
+            remember(scene.body, scene.index);
+            changeExplorationBody(scene.body);
+            setAtlasTarget(scene.target ? [scene.target] : []);
+            setExplorationHistory(scene.target ? [scene.target] : []);
+            setExplorationPart(scene.selected);
+            setExplorationOutline(scene.outline);
+            setExplorationZoomed(scene.zoomed);
+            setExplorationIsolated(scene.isolated);
+            setViewRequest(null);
+            atlasCamera.current.pending = scene.pose;
+            recenter();
+            setRightOpen(false);
+            detailsTrigger.current?.focus();
+          }} />}
         {cellMode ? <CellDetails id={cell} copy={cells} locale={locale} onReturn={() => openCell(null)} />
           : explorationMode ? <ExplorationDetails index={explorationIndex} body={explorationBody} target={explorationId} entry={explorationModel ?? undefined} selected={explorationPart}
             title={explorationTitle} back={parentName} locale={locale} isolated={explorationIsolated} outline={explorationOutline} zoomed={explorationZoomed} ready={ready && !error}

@@ -75,3 +75,7 @@ The `exploration/*.glb` files derive from [HuBMAP Human Reference Atlas 3D Refer
 ## Visible Human body contexts
 
 The `visible-human/` packs derive from **3D Reference Organ Set for United, Female and Male, v1.10**, by Kristen Browne and Heidi Schlehlein, HuBMAP Human Reference Atlas. They are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The derivative retains the original assembly transforms and distributes simplified meshes in an overview, a skin envelope and anatomical system packs. Display colors and normals were changed. The female overview covers the nonpregnant context and omits the placental assembly. The catalogues record source versions, label crosswalks, changes and SHA-256 values. [Female source object](https://purl.humanatlas.io/ref-organ/united-female/v1.10), [male source object](https://purl.humanatlas.io/ref-organ/united-male/v1.10), [female catalogue](visible-human/female-v1.10.json), [male catalogue](visible-human/male-v1.10.json).
+
+## Kidney cell-type evidence
+
+Sanjay Jain, M. Todd Valerius, Yongqun He, Tarek El-Achkar, Michael Eadon and Jeffrey Spraggins. [HRA ASCT+B Kidney v1.3](https://doi.org/10.48539/HBM944.SVLH.825), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The atlas abbreviates the structure path and cell label from CSV record 13 (header at record 11). The row has no individual article DOI. This is a table association, with no transfer of specimen coordinates. Run `python3 scripts/research/check-kidney.py` from the repository root to verify the metadata and file digest.
