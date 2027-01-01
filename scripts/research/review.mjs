@@ -20,9 +20,22 @@ export function reviewScene(panel, query, bytes) {
   }
   const group = catalogue.concepts[scene.target];
   const members = group?.meshes ?? (Object.hasOwn(catalogue.meshes, scene.target) ? [scene.target] : []);
-  const shown = scene.isolated && scene.selected ? [scene.selected] : [...(group?.initial ?? members), scene.selected];
+  const shown = scene.isolated && scene.selected
+    ? [scene.selected]
+    : [...new Set([...(group?.initial ?? members), ...(scene.selected ? [scene.selected] : [])])]
+        .filter((key) => members.length === 1 || key !== catalogue.frame.skin || key === scene.selected);
+  const direction = scene.pose?.direction;
   if (
-    !Array.isArray(scene.visible) ||
+    !Array.isArray(direction) || direction.length !== 3 || !direction.every(Number.isFinite) ||
+    Math.abs(Math.hypot(...direction) - 1) > 1e-6 || Math.abs(direction[2]) > Math.cos(0.12) + 1e-6 ||
+    !Number.isFinite(scene.pose.zoom) || scene.pose.zoom < 0 || scene.pose.zoom > 1 ||
+    ![scene.isolated, scene.zoomed, scene.outline].every((v) => typeof v === "boolean") ||
+    (scene.isolated && scene.zoomed)
+  ) throw Error("Invalid scene framing");
+  if (
+    typeof scene.target !== "string" ||
+    (scene.selected !== null && !members.includes(scene.selected)) ||
+    !Array.isArray(scene.visible) || JSON.stringify(scene.visible) !== JSON.stringify(shown) ||
     !q.source.every((key) => members.includes(key) && scene.visible.includes(key) && shown.includes(key))
   ) {
     throw Error("The view must show every source mesh. Open its specific group before exporting.");
@@ -86,6 +99,7 @@ export function reconcile(panel, query, scene, submissions) {
   }
   const [a, b, c] = Object.values(history).map((rows) => rows.at(-1));
   const agreement = !a || !b ? null : a.status === b.status && JSON.stringify(a.keys) === JSON.stringify(b.keys);
+  if (c && agreement) throw Error("Arbitration cannot replace an agreed decision");
   return {
     query,
     history,
