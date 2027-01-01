@@ -45,6 +45,9 @@ it("accepts a consistent permutation and keeps the labelled edge", () => {
   expect(x.weights.values[x.weights.rows.indexOf("A")][x.weights.columns.indexOf("B")]).toBe(1);
 });
 it.each([
+  (x) => (x.sha256 = [x.sha256]),
+  (x) => x.parcellation.parcels.push("a "),
+  (x) => (x.weights.values[0][1] = Infinity),
   (x) => x.parcellation.parcels.push("a"),
   (x) => x.weights.rows.reverse(),
   (x) => x.delays.values.pop(),
