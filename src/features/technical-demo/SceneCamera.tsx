@@ -44,7 +44,7 @@ export function SceneCamera({ bridge: cameraRef, box, direction, overview = fals
   const invalidate = useThree((state) => state.invalidate);
   const { width, height } = useThree((state) => state.size);
   const movement = useRef<Movement | null>(null);
-  const previous = useRef<{ reset: number; view?: ViewRequest | null } | null>(null);
+  const previous = useRef<{ reset: number; view?: ViewRequest | null; box: Box3; overview: boolean } | null>(null);
   const offset = useRef(new Spherical());
 
   useLayoutEffect(() => {
@@ -53,7 +53,12 @@ export function SceneCamera({ bridge: cameraRef, box, direction, overview = fals
     const { center: target, radius } = box.getBoundingSphere(new Sphere());
     const sideRadius = upright && overview ? Math.hypot(box.max.x - box.min.x, box.max.y - box.min.y) / 2 : undefined;
     const { fit, min, max } = frameDistances(radius, camera.fov, width / height, overview, sideRadius);
-    const saved = cameraRef?.current.pending;
+    const last = previous.current;
+    // The mobile sheet resizes the canvas both on opening and after a restore.
+    // Read the normalized pose against the previous fit before replacing the bridge.
+    const reframing = last && last.reset === resetRequest && last.view === viewRequest &&
+      last.overview === overview && last.box.equals(box);
+    const saved = cameraRef?.current.pending ?? (reframing ? cameraRef?.current.capture?.() : null);
     if (cameraRef) {
       cameraRef.current = {
         capture() {
@@ -65,7 +70,6 @@ export function SceneCamera({ bridge: cameraRef, box, direction, overview = fals
       };
     }
     const orientation = camera.position.clone().sub(orbit.target).normalize();
-    const last = previous.current;
     if (!last || last.reset !== resetRequest || orientation.lengthSq() === 0) orientation.copy(direction);
     if (viewRequest && last?.view !== viewRequest) {
       orientation.copy(direction);
@@ -74,7 +78,7 @@ export function SceneCamera({ bridge: cameraRef, box, direction, overview = fals
     if (saved) orientation.fromArray(saved.direction);
     const distance = saved ? MathUtils.lerp(min, max, saved.zoom) : fit;
     const position = target.clone().addScaledVector(orientation.normalize(), distance);
-    previous.current = { reset: resetRequest, view: viewRequest };
+    previous.current = { reset: resetRequest, view: viewRequest, box, overview };
 
     if (saved || !last || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       movement.current = null;

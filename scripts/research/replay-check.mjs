@@ -26,7 +26,11 @@ try {
   const details = page.locator(".scene-files");
   async function panel() {
     if (!(await details.isVisible())) await page.locator(".mobile-info-button").tap();
-    if (!(await details.locator("button").first().isVisible())) await details.locator("summary").press("Enter");
+    await details.waitFor();
+    if (!(await details.evaluate((el) => el.open))) await details.locator("summary").press("Enter");
+    await details.locator("button:enabled").first().waitFor();
+    // Opening the mobile sheet resizes the canvas and may start a camera transition.
+    if (page.viewportSize().width < 760) await ready();
   }
   async function save() {
     await panel();
@@ -71,7 +75,7 @@ try {
   scenes.push(await save());
   assert.ok(scenes[2].selected && scenes[2].isolated);
   for (const [i, scene] of scenes.entries()) {
-    if (i === 2) {
+    if (i === 1) {
       await page.setViewportSize({ width: 396, height: 756 });
       await page.waitForTimeout(1200);
     }
