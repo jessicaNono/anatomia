@@ -24,19 +24,22 @@ try {
     await page.waitForTimeout(1250);
   };
   const details = page.locator(".scene-files");
+  const mobile = () => page.viewportSize().width < 760;
+  const activate = (button) => mobile() ? button.tap() : button.press("Enter");
   async function panel() {
-    if (!(await details.isVisible())) await page.locator(".mobile-info-button").tap();
+    const trigger = page.locator(".mobile-info-button");
+    if (mobile() && (await trigger.getAttribute("aria-expanded")) !== "true") await trigger.tap();
     await details.waitFor();
-    if (!(await details.evaluate((el) => el.open))) await details.locator("summary").press("Enter");
+    if (!(await details.evaluate((el) => el.open))) await activate(details.locator("summary"));
     await details.locator("button:enabled").first().waitFor();
     // Opening the mobile sheet resizes the canvas and may start a camera transition.
-    if (page.viewportSize().width < 760) await ready();
+    if (mobile()) await ready();
   }
   async function save() {
     await panel();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      details.locator("button").first().press("Enter"),
+      activate(details.locator("button").first()),
     ]);
     return JSON.parse(await readFile(await download.path(), "utf8"));
   }
@@ -44,7 +47,7 @@ try {
     await panel();
     const [chooser] = await Promise.all([
       page.waitForEvent("filechooser"),
-      details.locator("button").last().press("Enter"),
+      activate(details.locator("button").last()),
     ]);
     await chooser.setFiles({
       name: "scene.json",
