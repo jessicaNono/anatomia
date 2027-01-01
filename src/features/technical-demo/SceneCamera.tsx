@@ -1,6 +1,7 @@
+import type { CameraBridge } from "../body-atlas/replay";
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect, useRef, type ComponentRef } from "react";
+import { useLayoutEffect, useRef, type RefObject, type ComponentRef } from "react";
 import { Box3, MathUtils, PerspectiveCamera, Quaternion, Sphere, Spherical, Vector3 } from "three";
 import { publishHeading } from "./cameraHeading";
 
@@ -29,7 +30,8 @@ export function frameDistances(radius: number, fov: number, aspect: number, over
   return { fit: fit * (overview ? 1.05 : 1.47), min: fit * (overview ? 0.54 : 1.08), max: fit * (overview ? 1.65 : 2.22) };
 }
 
-export function SceneCamera({ box, direction, overview = false, upright = false, resetRequest, viewRequest }: {
+export function SceneCamera({ bridge: cameraRef, box, direction, overview = false, upright = false, resetRequest, viewRequest }: {
+  bridge?: RefObject<CameraBridge>;
   box: Box3;
   direction: Vector3;
   overview?: boolean;
@@ -42,7 +44,7 @@ export function SceneCamera({ box, direction, overview = false, upright = false,
   const invalidate = useThree((state) => state.invalidate);
   const { width, height } = useThree((state) => state.size);
   const movement = useRef<Movement | null>(null);
-  const previous = useRef<{ reset: number; view?: ViewRequest | null } | null>(null);
+  const previous = useRef<{ reset: number; view?: ViewRequest | null; box: Box3; overview: boolean } | null>(null);
   const offset = useRef(new Spherical());
 
   useLayoutEffect(() => {
@@ -51,18 +53,40 @@ export function SceneCamera({ box, direction, overview = false, upright = false,
     const { center: target, radius } = box.getBoundingSphere(new Sphere());
     const sideRadius = upright && overview ? Math.hypot(box.max.x - box.min.x, box.max.y - box.min.y) / 2 : undefined;
     const { fit, min, max } = frameDistances(radius, camera.fov, width / height, overview, sideRadius);
-    const orientation = camera.position.clone().sub(orbit.target).normalize();
     const last = previous.current;
+    // The mobile sheet resizes the canvas both on opening and after a restore.
+    // Read the normalized pose against the previous fit before replacing the bridge.
+    const reframing = last && last.reset === resetRequest && last.view === viewRequest &&
+      last.overview === overview && last.box.equals(box);
+    const saved = cameraRef?.current.pending ?? (reframing ? cameraRef?.current.capture?.() : null);
+    if (cameraRef) {
+      cameraRef.current = {
+        capture() {
+          if (movement.current || orbit.target.distanceTo(target) > 1e-5) return null;
+          const delta = camera.position.clone().sub(orbit.target);
+          const zoom = MathUtils.clamp((delta.length() - min) / (max - min), 0, 1);
+          return { direction: delta.normalize().toArray(), zoom };
+        },
+      };
+    }
+    const orientation = camera.position.clone().sub(orbit.target).normalize();
     if (!last || last.reset !== resetRequest || orientation.lengthSq() === 0) orientation.copy(direction);
     if (viewRequest && last?.view !== viewRequest) {
       orientation.copy(direction);
       if (viewRequest.side === "back") orientation.negate();
     }
-    const position = target.clone().addScaledVector(orientation.normalize(), fit);
-    previous.current = { reset: resetRequest, view: viewRequest };
+    if (saved) orientation.fromArray(saved.direction);
+    const distance = saved ? MathUtils.lerp(min, max, saved.zoom) : fit;
+    const position = target.clone().addScaledVector(orientation.normalize(), distance);
+    previous.current = { reset: resetRequest, view: viewRequest, box, overview };
 
-    if (!last || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (saved || !last || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       movement.current = null;
+      if (saved) {
+        orbit.enableDamping = false;
+        orbit.update();
+        orbit.enableDamping = true;
+      }
       orbit.minDistance = min;
       orbit.maxDistance = max;
       camera.position.copy(position);
@@ -83,7 +107,7 @@ export function SceneCamera({ box, direction, overview = false, upright = false,
       upRotation: toYUp.invert(), started: null, min, max,
       duration: moveDuration(azimuth, Math.abs(to.radius - from.radius) / Math.max(from.radius, 1)) };
     invalidate();
-  }, [box, camera, direction, height, invalidate, overview, resetRequest, upright, viewRequest, width]);
+  }, [cameraRef, box, camera, direction, height, invalidate, overview, resetRequest, upright, viewRequest, width]);
 
   function stop() {
     const orbit = controls.current;
