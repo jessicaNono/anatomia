@@ -1,0 +1,52 @@
+name: Viewer regression
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: viewer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ANATOMIA_URL: http://127.0.0.1:3198/
+      ANATOMIA_SHOTS: results/viewer
+      ANATOMIA_STATIC_EXPORT: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run build
+      - name: Test production export with software WebGL
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$ANATOMIA_SHOTS"
+          google-chrome --version | tee "$ANATOMIA_SHOTS/browser.txt"
+          python3 -m http.server 3198 --bind 127.0.0.1 --directory out >/dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 12 --retry-delay 1 --retry-connrefused --max-time 4 -fsS "$ANATOMIA_URL" -o /dev/null
+          npm run test:browser
+      - name: Keep browser diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: viewer-diagnostics
+          path: |
+            results/viewer/browser.txt
+            results/viewer/*.png
+          retention-days: 5
