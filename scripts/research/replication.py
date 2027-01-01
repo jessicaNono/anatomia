@@ -14,11 +14,28 @@ def capture(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
-def main():
+def check_inputs():
+    required = {
+        "scripts/research/reference.py",
+        "scripts/research/reference-input.mjs",
+        "scripts/research/requirements.txt",
+        "src/features/brain-lab/simulation.ts",
+        "package-lock.json",
+        ".nvmrc",
+    }
     for line in Path("docs/research/replication.sha256").read_text().splitlines():
         expected, name = line.split("  ", 1)
+        if name not in required:
+            raise SystemExit(f"Duplicate or unexpected input: {name}")
+        required.remove(name)
         if hashlib.sha256(Path(name).read_bytes()).hexdigest() != expected:
             raise SystemExit(f"Input mismatch in {name}")
+    if required:
+        raise SystemExit(f"Missing frozen inputs: {sorted(required)}")
+
+
+def main():
+    check_inputs()
     output = Path("results")
     output.mkdir(exist_ok=True)
     metadata = dict(
