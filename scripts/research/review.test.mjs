@@ -19,6 +19,7 @@ it("keeps revisions, missingness and arbitration separate", () => {
   const c = { ...b, slot: "C" };
   expect(() => read(c, a, b)).toThrow(/independent/);
   expect(() => read(a, b, c, a)).toThrow(/arbitration/);
+  expect(() => read(a, { ...a, slot: "B" }, c)).toThrow(/agreed/);
   expect(read(a, b, c).outcome.slot).toBe("C");
   expect(read(a, { ...b, slot: "A" }, b).history.A).toHaveLength(2);
   expect(() => read({ ...b, keys: ["unknown"] })).toThrow();
@@ -40,12 +41,17 @@ it("requires a matching export showing the full source group for each task", () 
       body: q.from,
       catalogue: digest(JSON.stringify(catalogue)),
       target,
+      selected: null, isolated: false, outline: true, zoomed: false,
+      pose: { direction: [0, -1, 0], zoom: 0.4 },
       visible: group.initial ?? group.meshes,
     };
     const check = (override) => reviewScene(panel, q.id, Buffer.from(JSON.stringify({ ...view, ...override })));
     expect(check({})).toBe(digest(JSON.stringify(view)));
     expect(() => check({ body: q.to })).toThrow(/catalogue/);
     expect(() => check({ catalogue: "stale" })).toThrow(/catalogue/);
+    expect(() => check({ pose: null })).toThrow(/framing/);
+    expect(() => check({ visible: [...view.visible, "foreign"] })).toThrow(/mesh/);
+    expect(() => check({ selected: "foreign" })).toThrow(/mesh/);
     expect(() => check({ visible: [] })).toThrow(/mesh/);
     if (q.source.length > 1) expect(() => check({ isolated: true, selected: q.source[0] })).toThrow(/mesh/);
   }
