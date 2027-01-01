@@ -40,7 +40,7 @@ In the default protocol, the absolute difference between the stimulated excitato
 npm run dev
 ```
 
-Open the [atlas](http://localhost:3000/) or the [brain lab](http://localhost:3000/cerveau?lang=en).
+Open the [atlas](http://localhost:3000/), the [brain lab](http://localhost:3000/cerveau?lang=en) or [Experiment 01](http://localhost:3000/experience-01?lang=en). The [kidney spatial recall protocol](docs/research/EXPERIMENT_01.md) is available for technical rehearsal only.
 
 | Question | Where to start |
 | --- | --- |
