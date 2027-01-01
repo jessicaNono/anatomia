@@ -65,3 +65,22 @@ it("verifies replay offline and detects altered files", () => {
     expect(() => run(root, "--verify", dir)).toThrow(/Summary digest/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 }, 20000);
+
+it("keeps solver metadata mandatory during numeric replay even with consistent digests", () => {
+  const root = mkdtempSync(join(tmpdir(), "anatomia-metadata-"));
+  try {
+    const dir = run(root);
+    const protocol = JSON.parse(readFileSync(join(dir, "protocol.json"), "utf8"));
+    delete protocol.solver;
+    const updated = JSON.stringify(protocol);
+    const summary = JSON.parse(readFileSync(join(dir, "summary.json"), "utf8"));
+    summary.sha256["protocol.json"] = createHash("sha256").update(updated).digest("hex");
+    const meta = JSON.stringify(summary);
+    writeFileSync(join(dir, "protocol.json"), updated);
+    writeFileSync(join(dir, "summary.json"), meta);
+    writeFileSync(join(dir, "summary.sha256"), createHash("sha256").update(meta).digest("hex"));
+    expect(() => run(root, "--verify", dir, "--numeric")).toThrow(/protocol metadata/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

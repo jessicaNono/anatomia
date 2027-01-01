@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
 import {
   experimentCsv,
@@ -79,6 +80,11 @@ export async function verifyRun(directory, numeric) {
   if (!numeric) {
     if (csv !== experimentCsv(run) || protocol !== experimentJson(run)) throw Error("Replay differs");
   } else {
+    // Numeric tolerances apply only to computed values, never to the model description.
+    const expectedFile = JSON.parse(experimentJson(run));
+    const actualFile = JSON.parse(protocol);
+    actualFile.diagnostics.maxStepDifference = expectedFile.diagnostics.maxStepDifference;
+    if (!isDeepStrictEqual(actualFile, expectedFile)) throw Error("Inconsistent protocol metadata");
     const actual = csv.trimEnd().split("\n"),
       reference = experimentCsv(run).trimEnd().split("\n");
     if (actual.length !== reference.length || actual[0] !== reference[0]) throw Error("Invalid series layout");
